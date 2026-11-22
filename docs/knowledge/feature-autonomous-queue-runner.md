@@ -5,15 +5,15 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/core/executor/coder.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
   - path: src/core/executor/tester.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
   - path: src/core/executor/ac-report.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
   - path: src/core/executor/prewarm-compose.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
 createdAt: 2026-06-04
-lastVerifiedAt: 2026-10-19
+lastVerifiedAt: 2026-11-16
 anchorTaskId: TASK-826
 realizesTasks: ["TASK-698","TASK-699","TASK-728","TASK-826","TASK-982"]
 inWorkspaces: ["main"]

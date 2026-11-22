@@ -5,9 +5,9 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/adapters/mcp/oauth/keycloak-proxy.ts
-    commitSha: 95bec64328a671c14933e314a9230807f3654aa4
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
 createdAt: 2026-10-28
-lastVerifiedAt: 2026-10-28
+lastVerifiedAt: 2026-11-16
 affectedFeatureId: feature-oauth-dcr
 ---
 

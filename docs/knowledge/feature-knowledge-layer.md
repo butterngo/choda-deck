@@ -5,11 +5,11 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/core/domain/repositories/knowledge-repository.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
   - path: src/core/domain/knowledge-suggestions.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
 createdAt: 2026-06-04
-lastVerifiedAt: 2026-10-19
+lastVerifiedAt: 2026-11-16
 realizesTasks: ["TASK-634","TASK-635","TASK-636","TASK-637","TASK-643","TASK-651"]
 inWorkspaces: ["main"]
 effortBand: L
