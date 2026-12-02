@@ -157,7 +157,7 @@ describe('AC-2 — the tool and the HTTP route grade by the SAME standard', () =
   it('sends a system prompt byte-identical to the route module\'s exported one', async () => {
     // Imported from the module the route also imports. If either caller ever
     // built its own prompt, this comparison is what fails.
-    const { SYSTEM } = await import('../../../companion/ac-grader')
+    const { SYSTEM } = await import('../../../companion/shared/ac-grader')
     configureProvider()
     await call({ taskId: 'TASK-A' })
     expect(providerCalls).toHaveLength(1)

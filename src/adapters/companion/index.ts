@@ -3,8 +3,8 @@
 // health on 127.0.0.1 only. A sibling to adapters/cli and adapters/mcp; it
 // registers no MCP tools and touches no MCP code.
 
-import { createCompanionServices } from './service-factory'
-import { startCompanionServer, COMPANION_BIND } from './http-server'
+import { createCompanionServices } from './shared/service-factory'
+import { startCompanionServer, COMPANION_BIND } from './server'
 
 const DEFAULT_PORT = 7338 // sits next to the MCP HTTP default (7337)
 

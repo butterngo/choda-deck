@@ -89,7 +89,7 @@ export function claudeArgs(ws, model, mcpConfig) {
 /**
  * TASK-2366 — an MCP config holding only the user's `choda-tasks` server, so a
  * run skips every other connector's tool schemas (~6k tokens it never uses).
- * Mirrors writeLeanMcpConfig in src/adapters/companion/improve.ts; this script
+ * Mirrors writeLeanMcpConfig in src/adapters/companion/modules/improve/improve.ts; this script
  * is plain JS and cannot import it. False, writing nothing, when there is no
  * such entry — the run then loads the full config.
  */

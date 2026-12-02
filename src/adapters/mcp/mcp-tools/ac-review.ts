@@ -1,7 +1,7 @@
 import type { InstrumentedServer } from '../instrumented-server'
 import { z } from 'zod'
 import { textResponse } from './types'
-import { gradeAcceptance } from '../../companion/ac-grader'
+import { gradeAcceptance } from '../../companion/shared/ac-grader'
 import type { TaskOperations } from '../../../core/domain/interfaces/task-repository.interface'
 
 // TASK-1914 — the AC grader, callable from a session.
