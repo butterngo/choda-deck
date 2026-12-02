@@ -8,6 +8,7 @@ import { SqliteTaskService } from '../../../../core/domain/sqlite-task-service'
 import { improveConfigFile } from '../../../../core/domain/improve/improve-config'
 import companion from '../../../../core/domain/improve/__fixtures__/companion-improve.json'
 import {
+  companionAppVersion,
   handleImproveRoute,
   improveDir,
   resetActiveRuns,
@@ -31,6 +32,7 @@ let server: Server
 let base: string
 let spawned: { ws: string; model: string; runCwd: string }[]
 let finish: ((code: number) => void)[]
+let appVersion: string | null | undefined
 
 const fakeSpawn: RunSpawner = ({ ws, model, runCwd }) => {
   spawned.push({ ws, model, runCwd })
@@ -51,13 +53,15 @@ beforeEach(async () => {
   await svc.addWorkspace('p', 'other', 'Other', cwd)
   spawned = []
   finish = []
+  appVersion = '0.24.0'
   resetActiveRuns()
   server = createServer((req, res) => {
     handleImproveRoute(req, res, {
       svc,
       bridgeToken: TOKEN,
       artifactsDir,
-      spawnRun: fakeSpawn
+      spawnRun: fakeSpawn,
+      appVersion
     }).then((handled) => {
       if (!handled) {
         res.writeHead(418)
@@ -166,10 +170,41 @@ describe('POST /improve/:ws/run', () => {
     expect((await call('POST', '/improve/web/run')).status).toBe(202)
   })
 
+  it('writes the app version into the run record and GET /improve/:ws exposes it (TASK-3599)', async () => {
+    const { runId } = (await (await call('POST', '/improve/web/run')).json()) as { runId: string }
+    const file = path.join(improveDir(artifactsDir, 'web'), 'runs', `${runId}.json`)
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({ runId, appVersion: '0.24.0' })
+
+    finish[0](0)
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toMatchObject({
+      exitCode: 0,
+      appVersion: '0.24.0'
+    })
+    const overview = await (await call('GET', '/improve/web')).json()
+    expect(overview.lastRunAppVersion).toBe('0.24.0')
+    expect(overview.runs[0].appVersion).toBe('0.24.0')
+  })
+
+  it('an unknown app version is recorded as null', async () => {
+    appVersion = null
+    const { runId } = (await (await call('POST', '/improve/web/run')).json()) as { runId: string }
+    const run = await (await call('GET', `/improve/web/runs/${runId}`)).json()
+    expect(run.appVersion).toBeNull()
+    expect((await (await call('GET', '/improve/web')).json()).lastRunAppVersion).toBeNull()
+  })
+
   it('passes the config model to the run', async () => {
     await call('PUT', '/improve/web/config', { ...companion, model: 'opus' })
     await call('POST', '/improve/web/run')
     expect(spawned[0].model).toBe('opus')
+  })
+})
+
+describe('companionAppVersion', () => {
+  it('reads CHODA_COMPANION_VERSION, null when unset or blank', () => {
+    expect(companionAppVersion({ CHODA_COMPANION_VERSION: '0.24.0' })).toBe('0.24.0')
+    expect(companionAppVersion({})).toBeNull()
+    expect(companionAppVersion({ CHODA_COMPANION_VERSION: '  ' })).toBeNull()
   })
 })
 

@@ -3,6 +3,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import {
+  criterionPage,
   ImproveConfigError,
   improveConfigFile,
   loadImproveConfig,
@@ -106,6 +107,46 @@ describe('validateImproveConfig', () => {
   it('rejects maxProposals outside 1–5', () => {
     expect(fields({ ...base(), maxProposals: 6 })).toEqual(['maxProposals'])
     expect(fields({ ...base(), maxProposals: 0 })).toEqual(['maxProposals'])
+  })
+
+  describe('at most 3 criteria per page (TASK-3599)', () => {
+    const page = '/#/runs'
+    const onRuns = [
+      { name: 'LCP', by: 'auto', measure: `lcp:${page}`, target: '< 1500 ms' },
+      { name: 'Console', by: 'auto', measure: `console:${page}`, target: 0 },
+      { name: 'a11y', by: 'auto', measure: `axe:${page}`, target: 0 },
+      { name: 'Scannable', by: 'agent', measure: `Is ${page} scannable at a glance`, target: 4 }
+    ]
+    const withCriteria = (criteria: unknown[]): Record<string, unknown> => ({
+      ...base(),
+      pages: ['/#/today', page],
+      criteria: [{ name: 'Tests', by: 'auto', measure: 'test', target: '100%' }, ...criteria]
+    })
+
+    it('rejects 4 criteria on one page with an error naming that page', () => {
+      const r = validateImproveConfig(withCriteria(onRuns))
+      expect(r.ok).toBe(false)
+      expect(!r.ok && r.errors).toEqual([
+        { field: 'criteria', message: '4 criteria measure page "/#/runs" — at most 3 per page' }
+      ])
+    })
+
+    it('accepts 3 on one page', () => {
+      expect(validateImproveConfig(withCriteria(onRuns.slice(0, 3))).ok).toBe(true)
+      expect(validateImproveConfig(withCriteria(onRuns.slice(1))).ok).toBe(true)
+    })
+
+    it('test, flow and prose naming no listed page measure no page', () => {
+      const pages = ['/#/today', '/#/runs']
+      const c = (by: string, measure: string): Parameters<typeof criterionPage>[0] =>
+        ({ name: 'x', by, measure, target: 1 }) as Parameters<typeof criterionPage>[0]
+      expect(criterionPage(c('auto', 'test'), pages)).toBeNull()
+      expect(criterionPage(c('auto', 'flow:decide-approve'), pages)).toBeNull()
+      expect(criterionPage(c('agent', 'Is the runs page scannable'), pages)).toBeNull()
+      expect(criterionPage(c('agent', 'Is /#/runsheet clear'), pages)).toBeNull()
+      expect(criterionPage(c('you', 'Is /#/runs clear'), pages)).toBe('/#/runs')
+      expect(criterionPage(c('auto', 'lcp:/#/today'), pages)).toBe('/#/today')
+    })
   })
 
   it('accepts the choda-deck-companion fixture with no errors', () => {
