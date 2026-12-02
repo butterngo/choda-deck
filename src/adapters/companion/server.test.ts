@@ -5,6 +5,7 @@ import type { CompanionServices } from './shared/service-factory'
 import type { BackendTaskService } from '../../core/domain/backend-task-service.interface'
 import { ensureLoopStatusColumns, writeLoopHeartbeat } from '../../core/sync/sync-loop-status'
 import { CaptureNotFoundError, UnimplementedDestinationError } from './shared/capture/capture-contract'
+import { COMPANION_MODULES, routesOf } from './registry'
 
 // The health route reads only `_sync_state` and the loop-status columns.
 function fixtureDb(): Database.Database {
@@ -98,6 +99,23 @@ describe('companion http server', () => {
     expect(Object.keys(body).sort()).toEqual(['jwtState', 'lastPullAgeSec', 'loopAlive', 'reachable'])
     // jwtState is a posture label, never a token value
     expect(JSON.stringify(body)).not.toMatch(/Bearer|eyJ|token/i)
+  })
+
+  // TASK-3201 — the web checks a route id against this manifest instead of guessing
+  // from a 404 body, so it must be exactly the registry's route ids.
+  it('/healthz lists every registry route id', async () => {
+    const body = await (await fetch(`${base}/healthz`)).json()
+    expect(body.ok).toBe(true)
+    const expected = routesOf(COMPANION_MODULES).map((r) => r.id)
+    expect(new Set(body.routes)).toEqual(new Set(expected))
+    expect(body.routes).toHaveLength(expected.length)
+    expect(body.routes).toContain('status.healthz')
+  })
+
+  it('/healthz names the bundle the process was launched from and its pid', async () => {
+    const body = await (await fetch(`${base}/healthz`)).json()
+    expect(body.bundle).toBe(process.argv[1] ?? null)
+    expect(body.pid).toBe(process.pid)
   })
 
   it('404s an unknown path and 405s a non-GET', async () => {

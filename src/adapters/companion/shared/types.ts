@@ -15,6 +15,8 @@ export interface ModuleDeps {
   services: CompanionServices
   /** Every non-archived workspace across projects (findWorkspaces is project-scoped). */
   workspaces: () => Promise<WorkspaceRow[]>
+  /** The routes this server is serving, as the registry built them (`/healthz` lists their ids). */
+  routes: readonly RouteDef[]
 }
 
 export interface RouteContext {

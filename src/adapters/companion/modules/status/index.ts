@@ -25,7 +25,15 @@ export const statusModule: CompanionModule = {
       method: 'GET',
       pattern: '/healthz',
       access: 'read',
-      handler: async ({ res }) => sendJson(res, 200, { ok: true })
+      // TASK-3201 — the manifest the web checks a route against before calling it,
+      // plus which bundle and process answered (a stale adapter is otherwise invisible).
+      handler: async ({ res, deps }) =>
+        sendJson(res, 200, {
+          ok: true,
+          routes: deps.routes.map((r) => r.id),
+          bundle: process.argv[1] ?? null,
+          pid: process.pid
+        })
     },
     {
       id: 'status.syncHealth',
