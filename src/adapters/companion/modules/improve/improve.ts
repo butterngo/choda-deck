@@ -1,8 +1,8 @@
 // TASK-2357 — the improve loop's companion routes (epic TASK-2352).
 //
-//   GET  /improve/:ws                                  config + 14 days of scorecards + runs + rejected + today's proposals
+//   GET  /improve/:ws                                  config + 14 days of scorecards + runs (+ lastRunAppVersion) + rejected + today's proposals
 //   PUT  /improve/:ws/config                           validate (TASK-2353), then write .choda/improve.json atomically
-//   POST /improve/:ws/run                              spawn `claude -p "/improve-loop <ws>"` detached → 202 { runId }
+//   POST /improve/:ws/run                              spawn `claude -p "/improve-loop <ws>"` detached → 202 { runId }; the record carries appVersion
 //   GET  /improve/:ws/runs/:runId                      that run's status + log
 //   POST /improve/:ws/proposals/:inboxId/approve       inbox item → task in the item's project
 //   POST /improve/:ws/proposals/:inboxId/reject        { reason } → rejected.json + archive the inbox item
@@ -66,6 +66,12 @@ export interface ImproveRun {
   startedAt: string
   endedAt: string | null
   exitCode: number | null
+  /**
+   * TASK-3599 — the companion app version that started the run, so the Improve
+   * screen can tell the UI changed since. Null when unknown (a standalone adapter,
+   * or a record written before this field existed).
+   */
+  appVersion?: string | null
 }
 
 export interface RunHandle {
@@ -87,6 +93,17 @@ export interface ImproveRouteDeps {
   artifactsDir?: string
   spawnRun?: RunSpawner
   now?: () => Date
+  /** Defaults to CHODA_COMPANION_VERSION, which the Electron launcher sets from app.getVersion(). */
+  appVersion?: string | null
+}
+
+/**
+ * The companion app version this adapter runs under. The Electron launcher sets
+ * CHODA_COMPANION_VERSION; a standalone adapter (dev, Task Scheduler) has none → null.
+ */
+export function companionAppVersion(env: NodeJS.ProcessEnv = process.env): string | null {
+  const v = env.CHODA_COMPANION_VERSION?.trim()
+  return v ? v : null
 }
 
 /** ws → runId of the run in flight. One per workspace; module-level so it spans requests. */
@@ -372,11 +389,13 @@ async function getOverview({ res, deps, ws, cwd, dir }: Ctx): Promise<void> {
   const tag = proposalTag(ws)
   const inbox = workspace ? await deps.svc.findInbox({ projectId: workspace.projectId }) : []
   const proposals = inbox.filter((i) => i.status === 'raw' && i.content.startsWith(tag))
+  const runs = readRuns(dir)
   sendJson(res, 200, {
     config,
     configError,
     scorecards: readScorecards(dir),
-    runs: readRuns(dir),
+    runs,
+    lastRunAppVersion: runs[0]?.appVersion ?? null,
     rejected: readJsonFile<RejectedIdea[]>(path.join(dir, 'rejected.json'), []),
     proposals
   })
@@ -409,7 +428,8 @@ async function postRun({ res, deps, ws, cwd, dir }: Ctx): Promise<void> {
     ws,
     startedAt: (deps.now?.() ?? new Date()).toISOString(),
     endedAt: null,
-    exitCode: null
+    exitCode: null,
+    appVersion: deps.appVersion !== undefined ? deps.appVersion : companionAppVersion()
   }
   writeRun(dir, run)
   activeRuns.set(ws, runId)

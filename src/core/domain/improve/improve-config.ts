@@ -15,6 +15,10 @@ export const AUTO_MEASURE_KINDS = ['test', 'lcp', 'console', 'axe', 'flow'] as c
 
 export const MIN_CRITERIA = 3
 export const MAX_CRITERIA = 8
+/** TASK-3599 — more than this many criteria on one page means the loop over-grades it. */
+export const MAX_CRITERIA_PER_PAGE = 3
+/** Auto measure kinds whose argument is a page path. `test` and `flow:` measure no single page. */
+const PAGE_MEASURE_KINDS = ['lcp', 'console', 'axe']
 export const DEFAULT_MODEL = 'sonnet'
 export const DEFAULT_MAX_PROPOSALS = 3
 export const DEFAULT_STOP_AFTER_FLAT = 3
@@ -163,6 +167,52 @@ function validateCriteria(
   })
 }
 
+/**
+ * The page a criterion measures, or null when it measures none.
+ *
+ * - `auto`: the path argument of `lcp:` / `console:` / `axe:` (`lcp:/#/runs` → `/#/runs`).
+ *   `test` and `flow:<name>` measure no single page.
+ * - `agent` / `you`: the measure is prose, so it measures a page only when it names
+ *   one of the config's `pages` verbatim ("Is /#/today scannable…" → `/#/today`).
+ *   The longest listed page found wins, so `/#/runs` is never read as `/#/run`.
+ *   Prose that names no listed page ("Is the projects page scannable") counts for none.
+ */
+export function criterionPage(criterion: ImproveCriterion, pages: string[]): string | null {
+  const measure = criterion.measure.trim()
+  if (criterion.by === 'auto') {
+    const [kind, ...rest] = measure.split(':')
+    const arg = rest.join(':')
+    return PAGE_MEASURE_KINDS.includes(kind) && arg ? arg : null
+  }
+  const named = pages.filter((p) => {
+    const at = measure.indexOf(p)
+    if (at < 0) return false
+    const next = measure.charAt(at + p.length)
+    return next === '' || !/[\w/-]/.test(next)
+  })
+  return named.sort((a, b) => b.length - a.length)[0] ?? null
+}
+
+function checkCriteriaPerPage(
+  criteria: ImproveCriterion[],
+  pages: string[],
+  errors: ImproveConfigIssue[]
+): void {
+  const counts = new Map<string, number>()
+  for (const c of criteria) {
+    const page = criterionPage(c, pages)
+    if (page) counts.set(page, (counts.get(page) ?? 0) + 1)
+  }
+  for (const [page, n] of counts) {
+    if (n > MAX_CRITERIA_PER_PAGE) {
+      errors.push({
+        field: 'criteria',
+        message: `${n} criteria measure page "${page}" — at most ${MAX_CRITERIA_PER_PAGE} per page`
+      })
+    }
+  }
+}
+
 /** Validate an untrusted value and apply defaults. Every issue names its field. */
 export function validateImproveConfig(raw: unknown): ImproveConfigResult {
   const errors: ImproveConfigIssue[] = []
@@ -191,6 +241,7 @@ export function validateImproveConfig(raw: unknown): ImproveConfigResult {
   }
   const flows = validateFlows(raw.flows, errors)
   const criteria = validateCriteria(raw.criteria, new Set(flows.map((f) => f.name)), errors)
+  checkCriteriaPerPage(criteria, pages?.filter(nonEmpty) ?? [], errors)
 
   const model = raw.model ?? DEFAULT_MODEL
   if (!nonEmpty(model)) errors.push({ field: 'model', message: 'must be a model name' })
