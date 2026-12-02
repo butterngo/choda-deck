@@ -33,7 +33,7 @@ export async function runMermaidCheck(target: string, io: MermaidCheckIo): Promi
     markdown = fs.readFileSync(target, 'utf8')
   }
 
-  const { listMermaidFences, checkMermaid } = await import('../companion/mermaid-check')
+  const { listMermaidFences, checkMermaid } = await import('./mermaid-check')
   const fences = listMermaidFences(markdown)
   const failures: string[] = []
   for (const fence of fences) {

@@ -8,19 +8,10 @@ import { Buffer } from 'buffer'
 import { timingSafeEqual } from 'crypto'
 import type { CompanionServices } from './service-factory'
 import type { WorkspaceRow } from '../../core/domain/repositories/workspace-repository'
-import { computeLedger } from './sync-ledger'
-import { computeSyncLog } from './sync-log'
 import { computeHealth } from './sync-health'
-import { SyncNotConfiguredError } from './sync-actions'
-import { handleWorkflowRoute } from './workflow'
-import { handleKnowledgeRoute } from './knowledge'
-import { handleGraphRoute } from './graph'
-import { handleSearchRoute } from './search'
 import { handleTaskDetailRoute } from './task-detail'
-import { parseTaskListQuery, listTasks } from './task-list'
 import { handleArtifactsRoute } from './artifacts'
 import { handleMeetingsRoute } from './meetings'
-import { handleActivityRoute } from './activity'
 import { handleImproveRoute } from './improve'
 import { handleInboxDecideRoute } from './inbox-decide'
 import { handleAttentionRoute, listAttention } from './attention'
@@ -33,20 +24,9 @@ import { handleSecretsCopyRoute } from './secrets-copy'
 import { handleTaskTranslateRoute } from './task-translate'
 import { handleConversationDecideRoute } from './conversation-decide'
 import { handleConversationSignoffRoute } from './conversation-signoff'
-import { handleVaultRoute } from './vault'
 import { handleClaudeConfigRoute } from './claude-config'
 import { handleAcReviewRoute } from './ac-review'
-import { isAssistantPath } from './spawn-assistant'
-import { handleDockerRoute } from './docker-containers'
-import { handleDockerActionRoute } from './docker-actions'
-import { handleDockerImageRoute } from './docker-images'
-import { handleDockerRunRoute } from './docker-run'
-import { handleDockerExecRoute } from './docker-exec'
-import { attachTerminalSocket } from './terminal-socket'
-import { PtySession } from './pty-session'
 import { handleWorkspaceDocsRoute } from './workspace-docs'
-import { handleWorkspaceDiagramRoute } from './mermaid-check'
-import { handleWorkspaceSymbolsRoute } from './workspace-symbols'
 import { handleWorkspaceCommitsRoute } from './workspace-commits'
 import { handleDailyReportRoute } from './daily-report'
 import { createScanCache } from '../../core/domain/daily/scan-cache'
@@ -97,29 +77,7 @@ async function route(
     return handleCapture(req, res, services)
   }
 
-  // TASK-1171 — workflow focus feed + the light task/session actions (the only
-  // mutating task routes on this surface). Handled before the GET-only guard so
-  // its POSTs work; returns false when the path isn't a workflow route.
-  if (await handleWorkflowRoute(req, res, services.svc)) {
-    return
-  }
-
-  // TASK-1172 — knowledge + graph read endpoints (pillar-3). GET-only, so they
-  // fall through cleanly to the method guard below if unmatched.
-  if (await handleKnowledgeRoute(req, res, services.svc)) {
-    return
-  }
-  if (await handleGraphRoute(req, res, services.svc)) {
-    return
-  }
-
-  // TASK-1493 — cross-project search (tasks + knowledge). GET-only.
-  if (await handleSearchRoute(req, res, services.svc)) {
-    return
-  }
-
-  // Task-detail read for the graph node panel. GET /tasks/:id (POST
-  // /tasks/:id/ready is a workflow route, handled above).
+  // Task-detail read for the detail panel. GET /tasks/:id.
   if (await handleTaskDetailRoute(req, res, services.svc, services.bridgeToken)) {
     return
   }
@@ -154,11 +112,6 @@ async function route(
       bridgeToken: services.bridgeToken
     })
   ) {
-    return
-  }
-
-  // TASK-2152 — daily activity digests (read-only JSON from <artifactsDir>/activity).
-  if (handleActivityRoute(req, res, { artifactsDir: services.artifactsDir })) {
     return
   }
 
@@ -277,25 +230,9 @@ async function route(
     return
   }
 
-  // TASK-1934 — is a mermaid fence valid? Registered BEFORE /workspace-docs and
-  // that order is load-bearing, not stylistic: `/workspace-docs/diagram/check`
-  // matches the docs route's FILE_ROUTE_PREFIX, which would read it as
-  // workspaceId="diagram", rel="check" and answer 404 for an unknown workspace.
-  // The failure would look like a missing workspace rather than a shadowed
-  // route, which is the kind of wrong answer nobody debugs quickly.
-  if (
-    await handleWorkspaceDiagramRoute(req, res, {
-      bridgeToken: services.bridgeToken,
-      svc: services.svc,
-      dataDir: services.dataDir,
-      fetchImpl: services.fetchImpl as typeof fetch | undefined
-    })
-  ) {
-    return
-  }
-
-  // TASK-1749 — a workspace's own .md docs. Matched on the RAW url for the same
-  // reason as artifacts and vault below; token-gated, .md-only, read-only.
+  // TASK-1749 — read one file from a workspace's tree (Runs reads reports and the
+  // deploy checklist through it). Matched on the RAW url for the same reason as
+  // artifacts above; token-gated, read-only.
   if (
     await handleWorkspaceDocsRoute(req, res, {
       svc: services.svc,
@@ -305,27 +242,11 @@ async function route(
     return
   }
 
-  // TASK-1797 — where is this name declared? A live text scan over the same
-  // tree workspace-docs serves, so the viewer can follow what a line calls.
-  if (
-    await handleWorkspaceSymbolsRoute(req, res, {
-      svc: services.svc,
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1828 — what is configured in ~/.claude: skills, slash commands and the
-  // global CLAUDE.md. Matched on the RAW url for the same reason as vault and
-  // artifacts below, and sandboxed to an ALLOWLIST of four resolved roots rather
-  // than to ~/.claude itself, which also holds history.jsonl, sessions/ and
-  // projects/ — see claude-config.ts.
+  // TASK-1856 — the model picker behind AC review; the only /claude-config route
+  // left after TASK-3594.
   if (
     await handleClaudeConfigRoute(req, res, {
-      claudeHome: services.claudeHome,
       bridgeToken: services.bridgeToken,
-      svc: services.svc,
       dataDir: services.dataDir,
       fetchImpl: services.fetchImpl
     })
@@ -347,14 +268,6 @@ async function route(
     return
   }
 
-  // TASK-2758 — /assistant/* belongs to the assistant service, a child of this
-  // adapter (spawn-assistant.ts). Forwarded as-is; the service checks the token.
-  // Owns its POST/PATCH/DELETE, so it sits before the GET-only guard.
-  if (isAssistantPath(req.url)) {
-    if (services.assistant) services.assistant.handle(req, res)
-    else sendJson(res, 503, { error: 'assistant service unavailable' })
-    return
-  }
   // TASK-2536 — the companion task page's translate button; the same cost
   // boundary as ac-review: its own route, one task, one explicit click.
   if (
@@ -366,93 +279,6 @@ async function route(
     })
   ) {
     return
-  }
-
-  // TASK-1865 — containers, per workspace. Read-only, and it reuses the exact
-  // permission shape workspace-commits.ts already applies to git: fixed program,
-  // array args, no shell, no stdin, capped buffer, behind an injectable reader.
-  if (
-    await handleDockerRoute(req, res, {
-      bridgeToken: services.bridgeToken,
-      listWorkspaces: async () =>
-        (await listAllWorkspaces(services)).map((w) => ({
-          id: w.id,
-          cwd: w.cwd
-        }))
-    })
-  ) {
-    return
-  }
-
-  // TASK-1866 — start, stop, restart. The adapter's first ASYNCHRONOUS child
-  // process: docker stop takes 1.4 s at -t 1 and 10.6 s at its default grace,
-  // and execFileSync would freeze the event loop for exactly that long.
-  if (
-    await handleDockerActionRoute(req, res, {
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1873 — images. The in-use refusal is ours rather than the daemon's, so
-  // that adding --force later has to be a deliberate act rather than a flag.
-  if (
-    await handleDockerImageRoute(req, res, {
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1874 — create a container from an image. The largest permission in
-  // this app: `docker run`'s arguments select what the new process can reach, so
-  // the argv is built from an allowlist of three validated fields and an unknown
-  // body field is a 400 rather than something quietly ignored.
-  if (
-    await handleDockerRunRoute(req, res, {
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1875 — look inside a running container. Never takes a COMMAND from the
-  // request: it takes a path and runs one of two fixed programs against it.
-  if (
-    await handleDockerExecRoute(req, res, {
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1576 — vault notes (markdown + embedded frames). Matched on the RAW url
-  // for the same reason as artifacts above. Token-gated inside the handler, and
-  // sandboxed to <vaultDir>/30-Knowledge so 20-Areas is structurally unreachable
-  // rather than merely unlisted.
-  if (
-    handleVaultRoute(req, res, {
-      vaultDir: services.vaultDir,
-      bridgeToken: services.bridgeToken
-    })
-  ) {
-    return
-  }
-
-  // TASK-1175 — mutating sync actions are POST-only. A SyncNotConfiguredError
-  // (no remote on this laptop) maps to 409 so the UI shows a real reason, never a
-  // silent success (AC-3).
-  if (method === 'POST' && (path === '/sync/pull' || path === '/sync/push')) {
-    try {
-      const result = path === '/sync/pull' ? await services.pull() : await services.push()
-      return sendJson(res, 200, result)
-    } catch (err) {
-      if (err instanceof SyncNotConfiguredError) {
-        return sendJson(res, 409, { error: err.message })
-      }
-      throw err
-    }
   }
 
   if (method !== 'GET') {
@@ -467,45 +293,10 @@ async function route(
       return sendJson(res, 200, { projects: await services.svc.listProjects() })
     case '/workspaces':
       return sendJson(res, 200, { workspaces: await listAllWorkspaces(services) })
-    // TASK-1773 — was `findTasks({})`: the whole table, 4 MB of bodies, every
-    // query parameter silently discarded. Now filters, drops `body`, and derives
-    // workspace scope via the §5.3 cascade. An unusable filter is a 400 — the
-    // one thing it must never do again is answer as though no filter was asked
-    // for, because that is indistinguishable from a working one.
-    case '/tasks': {
-      const parsed = parseTaskListQuery(url.searchParams)
-      if ('error' in parsed) return sendJson(res, 400, { error: parsed.error })
-
-      let workspaceProjectId: string | null = null
-      if (parsed.workspaceId !== null) {
-        const workspace = (await listAllWorkspaces(services)).find(
-          (w) => w.id === parsed.workspaceId
-        )
-        // An unregistered workspace is a 400, not an empty list. Empty would read
-        // as "this workspace has no tasks" — a factual claim about a workspace
-        // that does not exist, and the same ambiguity this route is being fixed
-        // to remove.
-        if (workspace === undefined) {
-          return sendJson(res, 400, { error: `unknown workspaceId "${parsed.workspaceId}"` })
-        }
-        workspaceProjectId = workspace.projectId
-      }
-
-      return sendJson(res, 200, {
-        tasks: await listTasks(services.svc, parsed, workspaceProjectId)
-      })
-    }
     case '/inbox':
       return sendJson(res, 200, { inbox: await services.svc.findInbox({}) })
     case '/conversations':
       return sendJson(res, 200, { conversations: await listAllConversations(services) })
-    case '/sync/ledger':
-      return sendJson(res, 200, { ledger: computeLedger(services.db) })
-    case '/sync/log': {
-      const rawLimit = url.searchParams.get('limit')
-      const limit = rawLimit === null ? undefined : Number(rawLimit)
-      return sendJson(res, 200, { events: computeSyncLog(services.db, limit) })
-    }
     case '/sync/health':
       return sendJson(
         res,
@@ -683,18 +474,6 @@ export function startCompanionServer(
       else res.end()
     })
   })
-  // TASK-1877 — the terminal socket rides the same http server. It uses
-  // `noServer` and its own upgrade listener, so ordinary routes are untouched.
-  const terminal = attachTerminalSocket(server, {
-    bridgeToken: services.bridgeToken,
-    // TASK-1878 — one PTY per socket, started only in a cwd the app already
-    // knows. The workspace list is read at start time, not captured here, so a
-    // workspace registered after boot is reachable without a restart.
-    createSession: (sink) =>
-      new PtySession(sink, {
-        allowedCwds: async () => (await listAllWorkspaces(services)).map((w) => w.cwd)
-      })
-  })
   // TASK-2859 — a run waiting on Butter for 20 min files one [monitor:] notice.
   // Rule-based, no model call; a failed pass is retried by the next tick.
   const monitor = createMonitorAlerts({
@@ -719,9 +498,6 @@ export function startCompanionServer(
         address: { port: boundPort, bind: COMPANION_BIND },
         close: async () => {
           clearInterval(monitorTimer)
-          // The socket first: an open WebSocket keeps the http server from
-          // ever firing its close callback.
-          await terminal.close()
           await new Promise<void>((res) => {
             server.close(() => res())
           })

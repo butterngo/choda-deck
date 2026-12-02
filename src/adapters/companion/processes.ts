@@ -2,7 +2,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { spawn } from 'child_process'
 import type { IncomingMessage, ServerResponse } from 'http'
-import { redact } from '../assistant/redact'
+import { redact } from './redact'
 
 // TASK-2856 — what runs for a workspace: processes, memory, listening ports,
 // and the ports its .NET projects are declared to listen on (goal TASK-2854,
@@ -10,8 +10,8 @@ import { redact } from '../assistant/redact'
 // waited on ChatEngine's 5267 — shows here as an expected port nobody listens on.
 //
 // One PowerShell child reads Win32_Process and the TCP listen table (measured
-// 0.7 s and 2.3 s). It runs asynchronously under OUR 5 s timer, the pattern of
-// docker-actions.ts: a synchronous read would freeze the adapter, and a child
+// 0.7 s and 2.3 s). It runs asynchronously under OUR 5 s timer, the pattern the
+// removed docker-actions.ts set: a synchronous read would freeze the adapter, and a child
 // is never trusted to honour its own timeout. The snapshot is machine-wide, so
 // one is cached for 10 s and shared by every workspace.
 //

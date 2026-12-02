@@ -3,7 +3,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { runMermaidCheck, type MermaidCheckIo } from './mermaid-command'
-import { checkMermaid } from '../companion/mermaid-check'
+import { checkMermaid } from './mermaid-check'
 
 // TASK-2596 — `choda-deck mermaid check`. Temp files, real mermaid parse.
 

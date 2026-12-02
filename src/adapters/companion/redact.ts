@@ -1,9 +1,9 @@
-// TASK-2756 — moved from companion/assistant-redact.ts (TASK-2734). What
-// every assistant tool result passes through before it can
-// reach a provider (ADR adr-when-this-project-may-call-a-model, 2026-10-24
-// amendment). Butter's decision A in the discovery: the vault holds client
-// infrastructure notes, so addresses and secret-naming lines are masked here,
-// not left to the model's discretion.
+// TASK-2756 — what an assistant tool result passed through before it could reach
+// a provider. Moved here from adapters/assistant/redact.ts (TASK-3594) when the
+// assistant service was removed; processes.ts masks command lines with it.
+//
+// The vault holds client infrastructure notes, so addresses and secret-naming
+// lines are masked here, not left to the reader's discretion.
 
 /** IPv4 dotted quads, each octet 0-255. Not anchored: an address inside a URL counts. */
 const IPV4 = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g
