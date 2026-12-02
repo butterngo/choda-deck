@@ -6,10 +6,15 @@ import * as os from 'os'
 // /choda-autopilot §2.3 stops a run on exit 3; the SessionStart hook only warns.
 
 export const RULES_HELP = `rules check <projectId> | --cwd <path> [--week YYYY-Www] [--json]
-  Check rules 1 (one of the week's picked projects) and 2 (no green open PR, no
-  IMPLEMENTED task waiting for a human check). Exit 0 pass, 3 blocked.
+  Check rules 1 (fewer than 4 other projects waiting on a human check) and 2 (no
+  green open PR, no IMPLEMENTED task waiting for a human check). Exit 0 pass, 3
+  blocked. --week only labels the verdict.
   --cwd resolves the project from a directory (worktrees folded); a directory that
   maps to no registered project passes with no reasons.
+rules waiting [--json]
+  Projects waiting on a human check (green open PR or IMPLEMENTED task) — the
+  rule-1 count, limit 4. Only projects with an IMPLEMENTED task or a task touched
+  in the last 7 days are asked for PRs.
 `
 
 interface CheckArgs {
@@ -36,7 +41,42 @@ function parseArgs(args: string[]): CheckArgs | string {
   return out
 }
 
+// TASK-3492 — the Monday digest's `Waiting on Butter: N/4` line.
+async function runWaiting(args: string[]): Promise<number> {
+  const bad = args.find((a) => a !== '--json')
+  if (bad !== undefined) {
+    process.stderr.write(`error: unexpected argument "${bad}"\n\n${RULES_HELP}`)
+    return 2
+  }
+  const { resolveDataPaths } = await import('../../core/paths')
+  const { waitingProjects, WAITING_LIMIT, defaultGhRunner } =
+    await import('../../core/domain/activity/rules-check')
+  const { default: Database } = await import('better-sqlite3')
+  const { dbPath } = resolveDataPaths()
+  if (!fs.existsSync(dbPath)) {
+    process.stderr.write(`error: no choda database at ${dbPath}\n`)
+    return 2
+  }
+  const db = new Database(dbPath, { readonly: true, fileMustExist: true })
+  try {
+    const res = waitingProjects(db, '', defaultGhRunner)
+    if (args.includes('--json')) {
+      process.stdout.write(JSON.stringify({ limit: WAITING_LIMIT, ...res }, null, 2) + '\n')
+    } else {
+      process.stdout.write(`waiting on Butter: ${res.waiting.length}/${WAITING_LIMIT}\n`)
+      for (const w of res.waiting) {
+        process.stdout.write(`  ${w.projectId}: ${[...w.greenPrs, ...w.implemented].join(', ')}\n`)
+      }
+      for (const w of res.warnings) process.stdout.write(`  warning: ${w}\n`)
+    }
+    return 0
+  } finally {
+    db.close()
+  }
+}
+
 export async function dispatchRules(sub: string | undefined, args: string[]): Promise<number> {
+  if (sub === 'waiting') return runWaiting(args)
   if (sub !== 'check') {
     process.stderr.write(`error: unknown rules subcommand "${sub ?? ''}"\n\n${RULES_HELP}`)
     return 2
@@ -61,7 +101,7 @@ export async function dispatchRules(sub: string | undefined, args: string[]): Pr
   const { resolveDataPaths } = await import('../../core/paths')
   const { rulesCheck } = await import('../../core/domain/activity/rules-check')
   const { default: Database } = await import('better-sqlite3')
-  const { dbPath, artifactsDir } = resolveDataPaths()
+  const { dbPath } = resolveDataPaths()
   if (!fs.existsSync(dbPath)) {
     process.stderr.write(`error: no choda database at ${dbPath}\n`)
     return 2
@@ -92,7 +132,7 @@ export async function dispatchRules(sub: string | undefined, args: string[]): Pr
       }
       projectId = mapped.projectId
     }
-    const result = rulesCheck(db, artifactsDir, projectId as string, week)
+    const result = rulesCheck(db, projectId as string, week)
     if (parsed.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
     else {
       process.stdout.write(`rules check ${result.projectId} ${result.week}: ${result.verdict}\n`)

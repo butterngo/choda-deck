@@ -3,11 +3,17 @@ import type Database from 'better-sqlite3'
 import { readWeekPick, writeWeekPick, type WeekPick } from './activity-week'
 
 // TASK-3129 — rules 1 and 2 of personal-operating-rules, as one verdict a gate
-// can act on: (1) the project must be one of the week's picked projects; (2) it
-// must have no green open PR and no task waiting for Butter's check
-// (IMPLEMENTED, any age — Decision 2026-11-06). The swap of a picked slot reads
-// the same rule-2 evidence plus READY / IN-PROGRESS work, because a project is
-// only "done for the week" when nothing in it is open.
+// can act on: (1) at most 4 projects may wait on Butter at once — opening work in
+// a 5th is refused (TASK-3492, rule rewritten 2026-11-27; it no longer reads the
+// week pick); (2) the project must have no green open PR and no task waiting for
+// Butter's check (IMPLEMENTED, any age — Decision 2026-11-06). "Waiting on
+// Butter" is rule 2's evidence, so rule 1 is that evidence counted across
+// projects. The swap of a picked slot reads the same evidence plus READY /
+// IN-PROGRESS work, because a project is only "done for the week" when nothing
+// in it is open.
+
+export const WAITING_LIMIT = 4
+const RECENT_DAYS = 7
 
 export interface RuleReason {
   rule: 1 | 2
@@ -115,27 +121,76 @@ function listIds(ids: string[]): string {
   return ids.length > 5 ? `${shown} … (${ids.length} total)` : `${shown} (${ids.length} total)`
 }
 
+export interface WaitingProject {
+  projectId: string
+  implemented: string[]
+  greenPrs: string[]
+}
+
+/**
+ * Projects other than `exclude` that wait on Butter. Only projects with an
+ * IMPLEMENTED task or a task touched in the last 7 days are considered, and only
+ * those without an IMPLEMENTED task are asked for PRs, so a session start never
+ * runs `gh` across every registered workspace.
+ */
+export function waitingProjects(
+  db: Database.Database,
+  exclude: string,
+  gh: GhRunner,
+  now: Date = new Date()
+): { waiting: WaitingProject[]; warnings: string[] } {
+  const since = new Date(now.getTime() - RECENT_DAYS * 86_400_000).toISOString()
+  const ids = db
+    .prepare(
+      `SELECT DISTINCT project_id AS id FROM tasks
+       WHERE project_id != ? AND (status = 'IMPLEMENTED' OR updated_at >= ?)
+       ORDER BY project_id`
+    )
+    .all(exclude, since) as { id: string }[]
+  const waiting: WaitingProject[] = []
+  const warnings: string[] = []
+  const noGh: GhRunner = () => []
+  for (const { id } of ids) {
+    // An IMPLEMENTED task already makes the project wait; its PRs would only add
+    // detail at the cost of a `gh` call per workspace on every session start.
+    const local = projectEvidence(db, id, noGh)
+    const ev = local.implemented.length > 0 ? local : projectEvidence(db, id, gh)
+    warnings.push(...ev.warnings)
+    if (ev.implemented.length > 0 || ev.greenPrs.length > 0) {
+      waiting.push({ projectId: id, implemented: ev.implemented, greenPrs: ev.greenPrs })
+    }
+  }
+  return { waiting, warnings }
+}
+
+function describeWaiting(w: WaitingProject): string {
+  const what = [...w.greenPrs, ...(w.implemented.length > 0 ? [listIds(w.implemented)] : [])]
+  return `${w.projectId}: ${what.join(', ')}`
+}
+
 export function rulesCheck(
   db: Database.Database,
-  artifactsDir: string,
   projectId: string,
   week: string,
-  gh: GhRunner = defaultGhRunner
+  gh: GhRunner = defaultGhRunner,
+  now: Date = new Date()
 ): RulesVerdict {
   const reasons: RuleReason[] = []
-  const pick = readWeekPick(artifactsDir, week)
-  if (!pick) {
-    reasons.push({
-      rule: 1,
-      message: `rule 1: no projects picked for ${week} — run \`choda-deck activity week pick <id>…\``
-    })
-  } else if (!pick.picked.includes(projectId)) {
-    reasons.push({
-      rule: 1,
-      message: `rule 1: ${projectId} is not one of ${week}'s projects (${pick.picked.join(', ')})`
-    })
-  }
   const ev = projectEvidence(db, projectId, gh)
+  const warnings = [...ev.warnings]
+  const selfWaiting = ev.implemented.length > 0 || ev.greenPrs.length > 0
+  if (!selfWaiting) {
+    const others = waitingProjects(db, projectId, gh, now)
+    warnings.push(...others.warnings)
+    if (others.waiting.length >= WAITING_LIMIT) {
+      reasons.push({
+        rule: 1,
+        message:
+          `rule 1: ${others.waiting.length} projects already wait on you (limit ${WAITING_LIMIT}) ` +
+          `— clear one first: ${others.waiting.map(describeWaiting).join('; ')}`
+      })
+    }
+  }
   for (const url of ev.greenPrs) {
     reasons.push({ rule: 2, message: `rule 2: green PR waiting to be merged: ${url}`, url })
   }
@@ -150,7 +205,7 @@ export function rulesCheck(
     week,
     verdict: reasons.length > 0 ? 'blocked' : 'pass',
     reasons,
-    warnings: ev.warnings
+    warnings
   }
 }
 

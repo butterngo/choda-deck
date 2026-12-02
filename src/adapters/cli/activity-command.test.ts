@@ -189,7 +189,7 @@ describe('choda-deck rules check / activity week swap — TASK-3129', () => {
     const db = new Database(path.join(dataDir, 'database', 'choda-deck.db'))
     db.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, cwd TEXT);
       CREATE TABLE workspaces (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, cwd TEXT, archived_at TEXT);
-      CREATE TABLE tasks (id TEXT PRIMARY KEY, project_id TEXT, status TEXT);`)
+      CREATE TABLE tasks (id TEXT PRIMARY KEY, project_id TEXT, status TEXT, updated_at TEXT);`)
     // cwds that do not exist, so gh never reaches a real repo
     for (const id of ['alpha', 'beta', 'gamma']) {
       db.prepare('INSERT INTO projects VALUES (?, ?, ?)').run(
@@ -198,7 +198,7 @@ describe('choda-deck rules check / activity week swap — TASK-3129', () => {
         path.join(dataDir, 'nope', id)
       )
     }
-    db.prepare("INSERT INTO tasks VALUES ('TASK-5', 'beta', 'IMPLEMENTED')").run()
+    db.prepare("INSERT INTO tasks VALUES ('TASK-5', 'beta', 'IMPLEMENTED', NULL)").run()
     db.close()
     return dataDir
   }
@@ -218,11 +218,10 @@ describe('choda-deck rules check / activity week swap — TASK-3129', () => {
       reasons: []
     })
 
-    const blocked = run(['rules', 'check', 'gamma', '--week', '2026-W45', '--json'], tmp, dataDir)
-    expect(blocked.status).toBe(3)
-    const out = JSON.parse(blocked.stdout)
-    expect(out.verdict).toBe('blocked')
-    expect(out.reasons[0]).toMatchObject({ rule: 1 })
+    // TASK-3492 — rule 1 ignores the pick: an unpicked project passes while < 4 wait.
+    const unpicked = run(['rules', 'check', 'gamma', '--week', '2026-W45', '--json'], tmp, dataDir)
+    expect(unpicked.status).toBe(0)
+    expect(JSON.parse(unpicked.stdout).reasons).toEqual([])
 
     const implemented = run(
       ['rules', 'check', 'beta', '--week', '2026-W45', '--json'],
@@ -268,7 +267,7 @@ describe('choda-deck rules check --cwd — TASK-3130', () => {
     const db = new Database(path.join(dataDir, 'database', 'choda-deck.db'))
     db.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, cwd TEXT);
       CREATE TABLE workspaces (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, cwd TEXT, archived_at TEXT);
-      CREATE TABLE tasks (id TEXT PRIMARY KEY, project_id TEXT, status TEXT);`)
+      CREATE TABLE tasks (id TEXT PRIMARY KEY, project_id TEXT, status TEXT, updated_at TEXT);`)
     db.prepare('INSERT INTO projects VALUES (?, ?, ?)').run('alpha', 'alpha', path.join(dataDir, 'repos', 'alpha'))
     db.prepare('INSERT INTO projects VALUES (?, ?, ?)').run('beta', 'beta', path.join(dataDir, 'repos', 'beta'))
     db.close()
@@ -277,8 +276,11 @@ describe('choda-deck rules check --cwd — TASK-3130', () => {
 
   it('maps a worktree path to its project and returns the same shape as rules check <id>', () => {
     const dataDir = seedCwd()
-    run(['activity', 'week', 'pick', 'alpha', '--week', '2026-W45'], tmp, dataDir)
-    const wt = path.join(dataDir, 'repos', 'beta.worktrees', 'autopilot-x', 'src')
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const db = new (require('better-sqlite3'))(path.join(dataDir, 'database', 'choda-deck.db'))
+    db.prepare("INSERT INTO tasks VALUES ('TASK-6', 'beta', 'IMPLEMENTED', NULL)").run()
+    db.close()
+    const wt =path.join(dataDir, 'repos', 'beta.worktrees', 'autopilot-x', 'src')
     const byCwd = run(['rules', 'check', '--cwd', wt, '--week', '2026-W45', '--json'], tmp, dataDir)
     const byId = run(['rules', 'check', 'beta', '--week', '2026-W45', '--json'], tmp, dataDir)
     expect(byCwd.status).toBe(3)
