@@ -236,6 +236,6 @@ describe('GET /artifacts/*', () => {
   it('does not shadow the other routes', async () => {
     const r = await fetch(`${base}/healthz`)
     expect(r.status).toBe(200)
-    expect(await r.json()).toEqual({ ok: true })
+    expect(await r.json()).toMatchObject({ ok: true })
   })
 })

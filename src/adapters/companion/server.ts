@@ -97,8 +97,12 @@ export function startCompanionServer(
   port: number,
   modules: readonly CompanionModule[] = COMPANION_MODULES
 ): Promise<CompanionServerHandle> {
-  const deps: ModuleDeps = { services, workspaces: () => listAllWorkspaces(services.svc) }
   const routes = routesOf(modules)
+  const deps: ModuleDeps = {
+    services,
+    workspaces: () => listAllWorkspaces(services.svc),
+    routes
+  }
   const server: Server = createServer((req, res) => {
     dispatch(req, res, routes, deps).catch((err: unknown) => answerError(res, err))
   })
