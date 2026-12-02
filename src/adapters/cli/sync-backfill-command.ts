@@ -4,11 +4,11 @@ import { resolveDataPaths } from '../../core/paths'
 import { backfillUnstamped, type BackfillReport } from '../../core/sync/sync-backfill'
 import type { ApplySink } from '../../core/sync/sync-apply'
 import { HttpWriteClient } from '../../core/sync/http-write-client'
-import { resolveRemoteConfig, SyncNotConfiguredError } from '../companion/sync-actions'
+import { resolveRemoteConfig, SyncNotConfiguredError } from './sync-remote-config'
 
 // TASK-3343 — `choda-deck sync backfill`. Stamps and pushes project/workspace
 // rows a non-sync server wrote (sync_updated_at NULL). Auth resolves exactly as
-// the companion Push does: Keycloak ROPC refresh when its creds resolve, else the
+// the companion Push did: Keycloak ROPC refresh when its creds resolve, else the
 // static CHODA_PULL_REMOTE_TOKEN / MCP_HTTP_TOKEN.
 //
 // Exit codes: 0 done — rows the remote refused or that fell back to pending_ops

@@ -3,38 +3,21 @@ import Database from 'better-sqlite3'
 import { startCompanionServer, COMPANION_BIND, type CompanionServerHandle } from './http-server'
 import type { CompanionServices } from './service-factory'
 import type { BackendTaskService } from '../../core/domain/backend-task-service.interface'
-import { LEDGER_ENTITIES } from './sync-ledger'
 import { ensureLoopStatusColumns, writeLoopHeartbeat } from '../../core/sync/sync-loop-status'
-import { createSyncEventsTable, appendSyncEvent } from '../../core/sync/sync-events'
-import { SyncNotConfiguredError } from './sync-actions'
 import { CaptureNotFoundError, UnimplementedDestinationError } from './capture-contract'
 
+// The health route reads only `_sync_state` and the loop-status columns.
 function fixtureDb(): Database.Database {
   const db = new Database(':memory:')
-  for (const { table } of LEDGER_ENTITIES) {
-    db.exec(
-      `CREATE TABLE ${table} (id TEXT PRIMARY KEY, sync_origin TEXT, sync_updated_at INTEGER, sync_deleted_at INTEGER)`
-    )
-  }
   db.exec(`CREATE TABLE _sync_state (id INTEGER PRIMARY KEY CHECK (id = 0), last_pull_at INTEGER NOT NULL DEFAULT 0)`)
   db.exec('INSERT INTO _sync_state (id, last_pull_at) VALUES (0, 0)')
   ensureLoopStatusColumns(db)
-  // seed the sync activity log so /sync/log has events to serve (at ascending →
-  // newest by id is also newest by time)
-  createSyncEventsTable(db)
-  appendSyncEvent(db, { at: 1000, kind: 'pull', upserted: 2 }, 10_000)
-  appendSyncEvent(db, { at: 2000, kind: 'push', pushed: 1 }, 10_000)
-  // one remote-origin task so the ledger has a non-zero remote-only bucket
-  db.prepare(
-    `INSERT INTO tasks (id, sync_origin, sync_updated_at, sync_deleted_at) VALUES ('TASK-1', 'remote', 5, NULL)`
-  ).run()
   return db
 }
 
-// Minimal fake — the router only touches these four read methods.
+// Minimal fake — the router only touches these read methods.
 const fakeSvc = {
   listProjects: async () => [{ id: 'choda-deck' }],
-  findTasks: async () => [{ id: 'TASK-1', title: 't' }],
   findInbox: async () => [{ id: 'INBOX-1' }],
   findConversations: async () => [{ id: 'CONV-1' }],
   findWorkspaces: async () => [{ id: 'w1', projectId: 'choda-deck', label: 'Main', cwd: 'C:/x', archivedAt: null }],
@@ -63,8 +46,6 @@ describe('companion http server', () => {
       dbPath: ':memory:',
       intervalMs: 30000,
       bridgeToken: 'test-token',
-      pull: async () => ({ upserted: 3, tombstoned: 1, cursor: 42 }),
-      push: async () => ({ drained: 2, conflicts: 0, remaining: 0, reachable: true }),
       close: () => db.close()
     }
     handle = await startCompanionServer(services, 0)
@@ -81,11 +62,6 @@ describe('companion http server', () => {
   })
 
   it('serves the read endpoints', async () => {
-    const start = Date.now()
-    const tasks = await (await fetch(`${base}/tasks`)).json()
-    expect(Date.now() - start).toBeLessThan(1000) // AC-5
-    expect(tasks).toEqual({ tasks: [{ id: 'TASK-1', title: 't' }] })
-
     expect(await (await fetch(`${base}/projects`)).json()).toEqual({ projects: [{ id: 'choda-deck' }] })
     expect(await (await fetch(`${base}/inbox`)).json()).toEqual({ inbox: [{ id: 'INBOX-1' }] })
     expect(await (await fetch(`${base}/conversations`)).json()).toEqual({
@@ -115,26 +91,6 @@ describe('companion http server', () => {
     expect(res.status).toBe(401)
   })
 
-  it('serves the sync ledger with the remote-only row counted', async () => {
-    const body = await (await fetch(`${base}/sync/ledger`)).json()
-    const tasks = body.ledger.find((r: { entity: string }) => r.entity === 'tasks')
-    expect(tasks).toEqual({ entity: 'tasks', inSync: 0, localOnly: 0, remoteOnly: 1, tombstoned: 0 })
-  })
-
-  it('serves the sync log newest-first and honors ?limit', async () => {
-    const all = await (await fetch(`${base}/sync/log`)).json()
-    expect(all.events.map((e: { at: number }) => e.at)).toEqual([2000, 1000])
-    expect(all.events[0].kind).toBe('push')
-
-    const one = await (await fetch(`${base}/sync/log?limit=1`)).json()
-    expect(one.events).toHaveLength(1)
-    expect(one.events[0].at).toBe(2000)
-  })
-
-  it('rejects a non-GET on /sync/log (read-only)', async () => {
-    expect((await fetch(`${base}/sync/log`, { method: 'POST' })).status).toBe(405)
-  })
-
   it('serves health with no credential in the body', async () => {
     const res = await fetch(`${base}/sync/health`)
     const body = await res.json()
@@ -146,17 +102,39 @@ describe('companion http server', () => {
 
   it('404s an unknown path and 405s a non-GET', async () => {
     expect((await fetch(`${base}/nope`)).status).toBe(404)
-    expect((await fetch(`${base}/tasks`, { method: 'POST' })).status).toBe(405)
+    expect((await fetch(`${base}/projects`, { method: 'POST' })).status).toBe(405)
   })
 
-  it('POST /sync/pull and /sync/push run the action and return its summary', async () => {
-    const pull = await fetch(`${base}/sync/pull`, { method: 'POST' })
-    expect(pull.status).toBe(200)
-    expect(await pull.json()).toEqual({ upserted: 3, tombstoned: 1, cursor: 42 })
+  // TASK-3594 — the screens these served were removed from the web app, and the
+  // routes went with them. A 404 (not a 401 or a 501) proves no handler claimed
+  // the path: the router fell through to its default.
+  it.each([
+    '/knowledge',
+    '/graph/edges',
+    '/docker/containers',
+    '/workspace-symbols/main',
+    '/assistant/health',
+    '/sync/ledger',
+    '/activity/digests',
+    '/sync/log',
+    '/vault/notes',
+    '/search?q=x',
+    '/workflow/focus?workspaceId=w1',
+    '/tasks',
+    '/workspace-docs?workspaceId=w1',
+    '/claude-config'
+  ])('answers 404 to the removed route GET %s', async (p) => {
+    const res = await fetch(`${base}${p}`, { headers: { 'x-choda-bridge-token': 'test-token' } })
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ error: 'not found' })
+  })
 
-    const push = await fetch(`${base}/sync/push`, { method: 'POST' })
-    expect(push.status).toBe(200)
-    expect(await push.json()).toEqual({ drained: 2, conflicts: 0, remaining: 0, reachable: true })
+  it('no longer runs the removed mutating sync routes', async () => {
+    for (const p of ['/sync/pull', '/sync/push']) {
+      const res = await fetch(`${base}${p}`, { method: 'POST' })
+      // Non-GET on an unclaimed path meets the GET-only guard: 405, never 200.
+      expect(res.status, p).toBe(405)
+    }
   })
 
   // TASK-1330 — capture bridge on the no-dispatcher fixture.
@@ -221,8 +199,6 @@ describe('companion http server — capture dispatch', () => {
           return { id: 'INBOX-9', destination: c.destination }
         }
       },
-      pull: async () => ({ upserted: 0, tombstoned: 0, cursor: 0 }),
-      push: async () => ({ drained: 0, conflicts: 0, remaining: 0, reachable: true }),
       close: () => db.close()
     }
     const handle = await startCompanionServer(services, 0)
@@ -261,8 +237,6 @@ describe('companion http server — capture dispatch', () => {
           throw new CaptureNotFoundError('project "nope" does not exist')
         }
       },
-      pull: async () => ({ upserted: 0, tombstoned: 0, cursor: 0 }),
-      push: async () => ({ drained: 0, conflicts: 0, remaining: 0, reachable: true }),
       close: () => db.close()
     }
     const handle = await startCompanionServer(services, 0)
@@ -279,37 +253,6 @@ describe('companion http server — capture dispatch', () => {
       })
       expect(res.status).toBe(404)
       expect(await res.json()).toEqual({ error: 'project "nope" does not exist' })
-    } finally {
-      await handle.close()
-      db.close()
-    }
-  })
-})
-
-describe('companion http server — sync not configured', () => {
-  it('returns 409 (not a silent success) when the laptop has no remote', async () => {
-    const db = fixtureDb()
-    const services: CompanionServices = {
-      svc: fakeSvc,
-      db,
-      dbPath: ':memory:',
-      intervalMs: 30000,
-      bridgeToken: 'test-token',
-      pull: async () => {
-        throw new SyncNotConfiguredError('sync is not configured')
-      },
-      push: async () => {
-        throw new SyncNotConfiguredError('sync is not configured')
-      },
-      close: () => db.close()
-    }
-    const handle = await startCompanionServer(services, 0)
-    try {
-      const res = await fetch(`http://${COMPANION_BIND}:${handle.address.port}/sync/pull`, {
-        method: 'POST'
-      })
-      expect(res.status).toBe(409)
-      expect((await res.json()).error).toMatch(/not configured/i)
     } finally {
       await handle.close()
       db.close()

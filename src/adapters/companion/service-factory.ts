@@ -1,28 +1,18 @@
 // TASK-1158 — wiring for the companion REST adapter. Mirrors cli/service-factory:
 // resolve data paths → backend → core task service. Adds a second, read-only
-// SQLite connection used for the raw column scans the ledger + health need
+// SQLite connection used for the raw column scans the health route needs
 // (sync_origin / sync_updated_at / _sync_state) — data the typed service surface
 // doesn't expose. WAL mode lets this reader run alongside the MCP server's writer.
 
-import * as os from 'os'
-import * as path from 'path'
 import Database from 'better-sqlite3'
 import { createTaskService } from '../../core/domain/task-service-factory'
 import type { BackendTaskService } from '../../core/domain/backend-task-service.interface'
 import { resolveBackendConfig, resolveDataPaths } from '../../core/paths'
 import { warnIfSilentlyEmpty } from '../../core/warn-empty-data-dir'
-import {
-  resolveRemoteConfig,
-  runPull,
-  runPush,
-  type PullSummary,
-  type PushSummary
-} from './sync-actions'
 import { resolveBridgeToken } from './bridge-token'
 import type { CaptureDispatcher } from './capture-contract'
 import { CompanionCaptureDispatcher } from './capture-dispatcher'
 import { defaultSpeechCredentialsFile } from './meeting-transcribe'
-import type { AssistantChild } from './spawn-assistant'
 
 export interface CompanionServices {
   svc: BackendTaskService
@@ -39,20 +29,10 @@ export interface CompanionServices {
   // TASK-1566 — root for GET /artifacts/*, so the web app can read back what a
   // capture wrote. Optional for the same reason as `dispatch`: absent → 501.
   artifactsDir?: string
-  // TASK-1576 — vault root for GET /vault/*. The vault lives outside the data
-  // dir entirely (it is plain markdown the user also edits by hand), so it is
-  // configured explicitly rather than derived: absent → 501, and the vault stays
-  // unreachable on any laptop that has not opted in. Only 30-Knowledge beneath
-  // this root is ever served — see vault.ts.
+  // TASK-1576 — vault root, opt-in via CHODA_VAULT_DIR. The vault lives outside
+  // the data dir entirely (plain markdown the user also edits by hand), so it is
+  // configured explicitly rather than derived. Meetings reads it.
   vaultDir?: string
-  // TASK-1828 — root for GET /claude-config. Unlike vaultDir this DEFAULTS to
-  // ~/.claude rather than being opt-in, and the difference is deliberate: the
-  // vault route could reach a whole personal tree, so it stays dark until asked
-  // for, whereas this one serves an allowlist of four named roots and cannot
-  // reach transcripts or history however it is called. An inventory that 501s
-  // until an env var is set would read as a broken tab, not as a safe default.
-  // Override with CHODA_CLAUDE_HOME.
-  claudeHome?: string
   // TASK-1843 — the profile directory the bridge token already lives in. The AI
   // key is a sibling of it, for the same reason and with the same 0o600.
   dataDir?: string
@@ -64,14 +44,6 @@ export interface CompanionServices {
   // TASK-1843 — injectable so the review route is testable without a network.
   // Unset in production; the client falls back to globalThis.fetch.
   fetchImpl?: (url: string, init: Record<string, unknown>) => Promise<Response>
-  // TASK-2758 — the assistant service child; /assistant/* is forwarded to it.
-  // Set by index.ts once the adapter knows its own port. Absent → 503.
-  assistant?: AssistantChild | null
-  // TASK-1175 — mutating sync actions (own writable connection per call). Injected
-  // so http-server stays decoupled and tests can pass fakes. Throw
-  // SyncNotConfiguredError when the laptop has no remote configured.
-  pull: () => Promise<PullSummary>
-  push: () => Promise<PushSummary>
   close: () => void
 }
 
@@ -105,13 +77,10 @@ export async function createCompanionServices(): Promise<CompanionServices> {
     bridgeToken,
     dispatch: new CompanionCaptureDispatcher(svc, dataPaths.artifactsDir),
     artifactsDir: dataPaths.artifactsDir,
-    // Opt-in: unset means the vault routes 501 rather than serving anything.
+    // Opt-in: unset means nothing reads the vault.
     vaultDir: process.env.CHODA_VAULT_DIR?.trim() || undefined,
-    claudeHome: process.env.CHODA_CLAUDE_HOME?.trim() || path.join(os.homedir(), '.claude'),
     dataDir: dataPaths.dataDir,
     speechCredentialsFile: defaultSpeechCredentialsFile(dataPaths.dataDir),
-    pull: () => runPull(dataPaths.dbPath, resolveRemoteConfig()),
-    push: () => runPush(dataPaths.dbPath, resolveRemoteConfig()),
     close: () => {
       db.close()
     }

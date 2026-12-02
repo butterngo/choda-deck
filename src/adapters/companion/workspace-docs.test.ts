@@ -1,14 +1,13 @@
-// TASK-1749 — workspace docs browsing. The listing runs against a real temp
-// tree rather than a mocked fs, because the two things most likely to break are
-// the node_modules filter and the traversal guard, and both are properties of
-// the real filesystem walk.
+// TASK-1749 — reading one workspace file. Runs against a real temp tree rather
+// than a mocked fs, because the traversal guard is a property of the real
+// filesystem.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import type { IncomingMessage, ServerResponse } from 'http'
-import { handleWorkspaceDocsRoute, listWorkspaceDocs, isBinaryPath } from './workspace-docs'
+import { handleWorkspaceDocsRoute, isBinaryPath } from './workspace-docs'
 import type { WorkspaceOperations } from '../../core/domain/interfaces/workspace-repository.interface'
 
 const TOKEN = 'bridge-token-for-tests'
@@ -96,26 +95,6 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-describe('listWorkspaceDocs', () => {
-  it('lists .md files and skips node_modules and .git', () => {
-    const docs = listWorkspaceDocs(root).map((d) => d.path)
-    expect(docs).toEqual(['docs/big.md', 'docs/guide.md', 'README.md'])
-  })
-
-  it('no listed path contains node_modules/ or .git/', () => {
-    // The measured stakes: choda-deck is 199 real .md files against 877 raw.
-    // Dropping the filter would bury the workspace's docs, not merely add rows.
-    for (const doc of listWorkspaceDocs(root)) {
-      expect(doc.path).not.toMatch(/node_modules\//)
-      expect(doc.path).not.toMatch(/\.git\//)
-    }
-  })
-
-  it('omits non-.md files entirely', () => {
-    expect(listWorkspaceDocs(root).map((d) => d.path)).not.toContain('docs/notes.txt')
-  })
-})
-
 describe('handleWorkspaceDocsRoute', () => {
   it('returns false for a path that is not ours', async () => {
     const cap = {} as Captured
@@ -127,48 +106,21 @@ describe('handleWorkspaceDocsRoute', () => {
     ).toBe(false)
   })
 
-  it('lists a workspace\'s docs', async () => {
-    const cap = {} as Captured
-    await handleWorkspaceDocsRoute(req('/workspace-docs?workspaceId=main'), fakeRes(cap), {
-      svc: svcFor(root),
-      bridgeToken: TOKEN
-    })
-    expect(cap.status).toBe(200)
-    const body = cap.body as { cwd: string; docs: Array<{ path: string }> }
-    expect(body.cwd).toBe(root)
-    expect(body.docs.map((d) => d.path)).toEqual(['docs/big.md', 'docs/guide.md', 'README.md'])
-  })
-
-  it('401s without a bridge token, like /vault/notes', async () => {
+  it('401s without a bridge token', async () => {
     const cap = {} as Captured
     const handled = await handleWorkspaceDocsRoute(
-      req('/workspace-docs?workspaceId=main', 'GET', null),
+      req('/workspace-docs/main/README.md', 'GET', null),
       fakeRes(cap),
       { svc: svcFor(root), bridgeToken: TOKEN }
     )
     expect(handled).toBe(true)
     expect(cap.status).toBe(401)
-    expect(cap.body).not.toHaveProperty('docs')
-  })
-
-  it('a workspace whose cwd is gone is a FAILURE, not an empty list', async () => {
-    const cap = {} as Captured
-    const missing = path.join(root, 'does-not-exist')
-    await handleWorkspaceDocsRoute(req('/workspace-docs?workspaceId=main'), fakeRes(cap), {
-      svc: svcFor(missing),
-      bridgeToken: TOKEN
-    })
-    // 409, never 200-with-[]: the view must be able to name the workspace
-    // instead of reporting "no docs", which reads as a fact about the repo.
-    expect(cap.status).toBe(409)
-    const body = cap.body as { label: string; cwd: string }
-    expect(body.label).toBe('Main')
-    expect(body.cwd).toBe(missing)
+    expect(cap.raw).not.toContain('# readme')
   })
 
   it('404s an unknown workspace', async () => {
     const cap = {} as Captured
-    await handleWorkspaceDocsRoute(req('/workspace-docs?workspaceId=nope'), fakeRes(cap), {
+    await handleWorkspaceDocsRoute(req('/workspace-docs/nope/README.md'), fakeRes(cap), {
       svc: svcFor(root),
       bridgeToken: TOKEN
     })
@@ -229,18 +181,29 @@ describe('handleWorkspaceDocsRoute', () => {
     expect(cap.raw).toBe('not markdown')
   })
 
-  it('refuses a non-GET method', async () => {
+  it('is not ours without a workspace and path (the listing was removed)', async () => {
     const cap = {} as Captured
-    await handleWorkspaceDocsRoute(req('/workspace-docs?workspaceId=main', 'POST'), fakeRes(cap), {
-      svc: svcFor(root),
-      bridgeToken: TOKEN
-    })
-    expect(cap.status).toBe(405)
+    expect(
+      await handleWorkspaceDocsRoute(req('/workspace-docs?workspaceId=main'), fakeRes(cap), {
+        svc: svcFor(root),
+        bridgeToken: TOKEN
+      })
+    ).toBe(false)
+  })
+
+  it('refuses a non-GET method, PUT included (the editor was removed)', async () => {
+    for (const method of ['POST', 'PUT']) {
+      const cap = {} as Captured
+      await handleWorkspaceDocsRoute(req('/workspace-docs/main/README.md', method), fakeRes(cap), {
+        svc: svcFor(root),
+        bridgeToken: TOKEN
+      })
+      expect(cap.status).toBe(405)
+    }
   })
 })
 
-// TASK-1787 — the listing widens to the whole tree on request, and the file
-// route stops pretending everything is markdown.
+// TASK-1787 — the file route stops pretending everything is markdown.
 describe('isBinaryPath', () => {
   it('classifies by extension, case-insensitively', () => {
     expect(isBinaryPath('assets/logo.PNG')).toBe(true)
@@ -252,39 +215,6 @@ describe('isBinaryPath', () => {
     // to avoid a rare mistake, which is the wrong trade for a read-only viewer.
     expect(isBinaryPath('LICENSE')).toBe(false)
     expect(isBinaryPath('Dockerfile')).toBe(false)
-  })
-})
-
-describe('listWorkspaceDocs include modes', () => {
-  it('defaults to markdown only — unchanged from TASK-1749', () => {
-    const docs = listWorkspaceDocs(root)
-    expect(docs.every((d) => d.path.endsWith('.md'))).toBe(true)
-    expect(docs.some((d) => d.path === 'src/app.ts')).toBe(false)
-  })
-
-  it('collects every file when asked, and strictly more of them', () => {
-    const md = listWorkspaceDocs(root, 'md')
-    const all = listWorkspaceDocs(root, 'all')
-    expect(all.length).toBeGreaterThan(md.length)
-    expect(all.some((d) => d.path === 'src/app.ts')).toBe(true)
-    // The control: the md listing is not merely a prefix of a broken walk.
-    expect(md.every((d) => all.some((a) => a.path === d.path))).toBe(true)
-  })
-
-  it('marks a binary file and leaves a source file unmarked', () => {
-    const all = listWorkspaceDocs(root, 'all')
-    expect(all.find((d) => d.path === 'src/logo.png')?.binary).toBe(true)
-    // Paired control — a flag set on everything would pass the line above.
-    expect(all.find((d) => d.path === 'src/app.ts')?.binary).toBeUndefined()
-  })
-
-  it('still skips node_modules and .git in ALL mode', () => {
-    // The whole reason SKIP_DIRS exists, and the exact place widening the walk
-    // would lose it: node_modules is 678 of choda-deck's 877 markdown files, and
-    // far more once every extension counts.
-    const all = listWorkspaceDocs(root, 'all')
-    expect(all.some((d) => d.path.includes('node_modules'))).toBe(false)
-    expect(all.some((d) => d.path.includes('.git/'))).toBe(false)
   })
 })
 
@@ -350,10 +280,10 @@ describe('serving a non-markdown file', () => {
       expect(cap.headers?.['content-security-policy']).toBe('sandbox')
     })
 
-    it('refuses PUT to an image with 415 and leaves the file alone', async () => {
+    it('refuses PUT to an image and leaves the file alone', async () => {
       const before = fs.readFileSync(path.join(root, 'src', 'logo.png'))
       const cap = await get('/workspace-docs/main/src/logo.png', 'PUT')
-      expect(cap.status).toBe(415)
+      expect(cap.status).toBe(405)
       expect(Buffer.compare(fs.readFileSync(path.join(root, 'src', 'logo.png')), before)).toBe(0)
     })
 
@@ -365,7 +295,7 @@ describe('serving a non-markdown file', () => {
     })
   })
 
-  it('rejects a traversal attempt in ALL mode too', async () => {
+  it('rejects a traversal attempt to a markdown path too', async () => {
     const cap = {} as Captured
     await handleWorkspaceDocsRoute(
       req('/workspace-docs/main/../secret-outside.md'),
@@ -374,30 +304,5 @@ describe('serving a non-markdown file', () => {
     )
     expect(cap.status).toBe(400)
     expect(cap.raw).not.toContain('SECRET')
-  })
-})
-
-describe('the include param itself', () => {
-  it('rejects a value that is neither md nor all', async () => {
-    const cap = {} as Captured
-    await handleWorkspaceDocsRoute(
-      req('/workspace-docs?workspaceId=main&include=everything'),
-      fakeRes(cap),
-      { svc: svcFor(root), bridgeToken: TOKEN }
-    )
-    // Silently treating an unknown value as a default is how a caller cannot
-    // tell a working param from a discarded one — the TASK-1773 failure.
-    expect(cap.status).toBe(400)
-  })
-
-  it('serves the wider tree when include=all reaches the route', async () => {
-    const cap = {} as Captured
-    await handleWorkspaceDocsRoute(
-      req('/workspace-docs?workspaceId=main&include=all'),
-      fakeRes(cap),
-      { svc: svcFor(root), bridgeToken: TOKEN }
-    )
-    const body = cap.body as { docs: Array<{ path: string }> }
-    expect(body.docs.some((d) => d.path === 'src/app.ts')).toBe(true)
   })
 })

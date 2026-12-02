@@ -91,8 +91,6 @@ beforeAll(async () => {
     intervalMs: 30000,
     bridgeToken: TOKEN,
     artifactsDir,
-    pull: async () => ({ upserted: 0, tombstoned: 0, cursor: 0 }),
-    push: async () => ({ drained: 0, conflicts: 0, remaining: 0, reachable: true }),
     close: () => {}
   } as unknown as CompanionServices
 

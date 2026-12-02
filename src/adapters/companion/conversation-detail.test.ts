@@ -69,8 +69,6 @@ beforeAll(async () => {
     dbPath: ':memory:',
     intervalMs: 30000,
     bridgeToken: 'tok',
-    pull: async () => ({ upserted: 0, tombstoned: 0, cursor: 0 }),
-    push: async () => ({ drained: 0, conflicts: 0, remaining: 0, reachable: true }),
     close: () => db.close()
   } as unknown as CompanionServices
   handle = await startCompanionServer(services, 0)
