@@ -57,6 +57,8 @@ Each of these has its own gotcha entry pointing back here via `affectedFeatureId
 
 ## Status
 
+Scope narrowed by ADR-037 (2026-12-02): the companion keeps Today, Decide, Runs, Capture and Meetings, plus Secrets and Improve in settings; the knowledgebase pillar and the Sync Observatory screen are removed (the sync status stays in the status bar). See [[ADR-037-companion-slim-down]]. The history below is kept as it was.
+
 Pillar 1: adapter (TASK-1158), web shell with degraded-state handling (TASK-1159), Observatory screen (TASK-1160) and Pull/Push endpoints (TASK-1175) are all landed. The sync activity log is mid-flight — TASK-1214 (`sync_events` table) implemented, TASK-1215 (`GET /sync/log`) in progress, TASK-1216 (feed UI) ready.
 
 Pillars 2 and 3 (TASK-1171 → TASK-1174) are still TODO.
