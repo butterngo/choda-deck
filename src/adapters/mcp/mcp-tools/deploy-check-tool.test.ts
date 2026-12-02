@@ -8,7 +8,7 @@ import * as path from 'path'
 import { createServer, type Server } from 'http'
 import type { AddressInfo } from 'net'
 import { SqliteTaskService } from '../../../core/domain/sqlite-task-service'
-import { handleDeployChecksRoute } from '../../companion/deploy-checks'
+import { handleDeployChecksRoute } from '../../companion/modules/runs/deploy-checks'
 import type { InstrumentedServer } from '../instrumented-server'
 import { register } from './deploy-check-tool'
 

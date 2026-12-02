@@ -9,8 +9,8 @@ import * as os from 'os'
 import * as path from 'path'
 import Database from 'better-sqlite3'
 import { SqliteTaskService } from '../../core/domain/sqlite-task-service'
-import { startCompanionServer, COMPANION_BIND, type CompanionServerHandle } from './http-server'
-import type { CompanionServices } from './service-factory'
+import { startCompanionServer, COMPANION_BIND, type CompanionServerHandle } from './server'
+import type { CompanionServices } from './shared/service-factory'
 
 const TOKEN = 'kept-routes-token'
 

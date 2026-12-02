@@ -1,7 +1,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { spawn } from 'child_process'
-import { BRIDGE_TOKEN_FILE } from '../companion/bridge-token'
+import { BRIDGE_TOKEN_FILE } from '../companion/shared/bridge-token'
 import type {
   CommandResult,
   MeasureDeps,
