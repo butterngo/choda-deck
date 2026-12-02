@@ -1,7 +1,7 @@
 /**
  * TASK-3130 — Claude Code `SessionStart` hook: warn, never block, when a session
- * opens in a project that breaks rule 1 or 2 of personal-operating-rules (not one
- * of the week's picked projects; a green PR or a task waiting for Butter's check).
+ * opens in a project that breaks rule 1 or 2 of personal-operating-rules (4 other
+ * projects already wait on Butter; a green PR or a task waiting for his check).
  * Most active time is hand work that never meets the /choda-autopilot §2.3 gate,
  * so the reminder lives where every session starts.
  *

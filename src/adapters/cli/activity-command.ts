@@ -13,10 +13,12 @@ export const ACTIVITY_HELP = `activity digest [--date YYYY-MM-DD] [--catch-up] [
 activity week [--week YYYY-Www] [--json]
   Choda projects with >= 60 active minutes in an ISO week, and the week's pick.
 activity week pick <projectId>... [--week YYYY-Www]
-  Record the week's owned projects (at most 4 — rule 1 of personal-operating-rules).
+  DEPRECATED — rule 1 no longer reads the pick (TASK-3492); \`rules check\` ignores it.
+  Record the week's owned projects (at most 4).
 activity week swap <out> <in> [--override "<reason>"] [--week YYYY-Www]
-  Hand a picked project's slot to another. Refused (exit 3) while <out> still has
-  READY / IN-PROGRESS / IMPLEMENTED tasks or a green open PR, unless overridden.
+  DEPRECATED — as \`week pick\`. Hand a picked project's slot to another. Refused
+  (exit 3) while <out> still has READY / IN-PROGRESS / IMPLEMENTED tasks or a green
+  open PR, unless overridden.
 `
 
 interface ParsedArgs {
