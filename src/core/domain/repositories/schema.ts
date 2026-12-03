@@ -718,6 +718,18 @@ function createM1Tables(db: Database.Database): void {
   } catch {
     /* exists */
   }
+  // TASK-3635 — a sync-conflict notice aggregates every conflict with the same
+  // (op, table): `count` is how many it stands for, `last_seen_at` the newest one.
+  // NULL on every other inbox row. SQLite only: the notice is written straight to
+  // the local DB and never pushed, and the sync apply paths intersect a row's keys
+  // with the target's real columns, so Postgres does not need them.
+  for (const col of ['count INTEGER', 'last_seen_at TEXT']) {
+    try {
+      db.exec(`ALTER TABLE inbox_items ADD COLUMN ${col}`)
+    } catch {
+      /* exists */
+    }
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS knowledge_index (
       slug TEXT PRIMARY KEY,

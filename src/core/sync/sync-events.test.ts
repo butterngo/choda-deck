@@ -290,12 +290,17 @@ describe('runSyncCycle — conflict inbox noise (TASK-1508)', () => {
     expect(inboxRows()).toHaveLength(1)
   })
 
-  it('AC-2: a DIFFERENT row still gets its own item — dedup is not a global mute', async () => {
+  it('AC-2: a DIFFERENT row is not muted — it counts up the (op, table) notice (TASK-3635)', async () => {
+    // Before TASK-3635 a different row id got its own item; it now folds into the open
+    // notice for the same op + table. Still not a global mute: the count moves.
     enqueue('D', 1)
     await cycle(new ScriptedSink({ D: 'conflict' }))
     enqueue('E', 1)
     await cycle(new ScriptedSink({ E: 'conflict' }))
-    expect(inboxRows()).toHaveLength(2)
+    expect(inboxRows()).toHaveLength(1)
+    expect(
+      db.prepare("SELECT count FROM inbox_items WHERE content LIKE '%sync conflict%'").get()
+    ).toEqual({ count: 2 })
   })
 
   it('reports the relation as strict, since equality no longer reaches this text', async () => {
@@ -372,9 +377,11 @@ describe('runSyncCycle — conflict scoping and growth bound (TASK-1508 AC-3/AC-
     expect(conflictItems()[0].project_id).toBeNull()
   })
 
+  // Since TASK-3635 conflicts on one (op, table) share a notice, so the storms below use
+  // a distinct table per conflict to still produce one notice each.
   it('AC-4: stops writing past the cap so a storm cannot re-bury the inbox', async () => {
     for (let i = 0; i < 30; i++) {
-      enqueue('tasks', `S${i}`, 1)
+      enqueue(`storm_${i}`, `S${i}`, 1)
       await cycle(new ScriptedSink({ [`S${i}`]: 'conflict' }))
     }
     expect(conflictItems()).toHaveLength(20)
@@ -384,7 +391,7 @@ describe('runSyncCycle — conflict scoping and growth bound (TASK-1508 AC-3/AC-
     // The discriminator. Without this, silently dropping conflicts on the floor would
     // also satisfy the assertion above, and the evidence would be gone.
     for (let i = 0; i < 30; i++) {
-      enqueue('tasks', `S${i}`, 1)
+      enqueue(`storm_${i}`, `S${i}`, 1)
       await cycle(new ScriptedSink({ [`S${i}`]: 'conflict' }))
     }
     const durable = db.prepare('SELECT COUNT(*) AS n FROM sync_conflicts').get() as { n: number }
@@ -394,7 +401,7 @@ describe('runSyncCycle — conflict scoping and growth bound (TASK-1508 AC-3/AC-
 
   it('AC-4: archiving the backlog lets new conflicts through again', async () => {
     for (let i = 0; i < 25; i++) {
-      enqueue('tasks', `S${i}`, 1)
+      enqueue(`storm_${i}`, `S${i}`, 1)
       await cycle(new ScriptedSink({ [`S${i}`]: 'conflict' }))
     }
     expect(conflictItems()).toHaveLength(20)
@@ -402,5 +409,166 @@ describe('runSyncCycle — conflict scoping and growth bound (TASK-1508 AC-3/AC-
     enqueue('tasks', 'AFTER', 1)
     await cycle(new ScriptedSink({ AFTER: 'conflict' }))
     expect(conflictItems().filter((i) => i.content.includes('AFTER'))).toHaveLength(1)
+  })
+})
+
+// ---- TASK-3635 : one counted notice per (op, table) ------------------------------
+
+/** Sink that loses every pushed row as a strict conflict (canonical 99), whatever its id. */
+class AlwaysConflictSink implements ApplySink {
+  async applyDelta(deltas: TableDelta[], _origin: string): Promise<ApplyResult> {
+    const verdicts: RowVerdict[] = deltas.flatMap((d) =>
+      d.rows.map((r) => ({
+        table: d.table,
+        id: r.id,
+        verdict: 'conflict' as const,
+        canonicalLamport: 99
+      }))
+    )
+    return { applied: 0, tombstoned: 0, conflicts: verdicts.length, verdicts }
+  }
+}
+
+describe('runSyncCycle — conflict notices aggregate per (op, table) (TASK-3635)', () => {
+  let db: Database.Database
+  let at: number
+  let clock: string
+  const nowMs = (): number => ++at
+  const nowIso = (): string => clock
+  const reachable = (): Promise<boolean> => Promise.resolve(true)
+
+  beforeEach(() => {
+    db = new Database(':memory:')
+    initSchema(db)
+    at = 0
+    clock = '2026-12-03T10:00:00.000Z'
+  })
+  afterEach(() => db.close())
+
+  const enqueue = (table: string, id: string, op: 'upsert' | 'delete' = 'upsert'): void =>
+    enqueueOp(db, { tableName: table, rowId: id, op, row: row(id, 1), lamport: 1, enqueuedAt: 1 })
+
+  const cycle = (): Promise<void> =>
+    runSyncCycle({
+      db,
+      client: new AlwaysConflictSink(),
+      pullSource: pullSource([]),
+      origin: 'laptop',
+      isReachable: reachable,
+      jwtState: 'none',
+      nowMs,
+      nowIso
+    })
+
+  type Notice = {
+    id: string
+    status: string
+    content: string
+    count: number | null
+    last_seen_at: string | null
+  }
+  const notices = (): Notice[] =>
+    db
+      .prepare(
+        "SELECT id, status, content, count, last_seen_at FROM inbox_items WHERE content LIKE '[sync conflict]%' ORDER BY rowid"
+      )
+      .all() as Notice[]
+
+  it('AC-1: same op + table, different row ids → 1 raw row, count=2, last_seen_at = 2nd call', async () => {
+    clock = '2026-12-03T10:00:00.000Z'
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    clock = '2026-12-03T10:05:00.000Z'
+    enqueue('tasks', 'TASK-2')
+    await cycle()
+
+    const rows = notices()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      status: 'raw',
+      count: 2,
+      last_seen_at: '2026-12-03T10:05:00.000Z'
+    })
+    // The durable record still holds both conflicts — aggregation is a view for humans.
+    expect(db.prepare('SELECT row_id FROM sync_conflicts ORDER BY id').all()).toEqual([
+      { row_id: 'TASK-1' },
+      { row_id: 'TASK-2' }
+    ])
+  })
+
+  it('a first notice is inserted with count=1 and last_seen_at = its own time', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    expect(notices()[0]).toMatchObject({ count: 1, last_seen_at: '2026-12-03T10:00:00.000Z' })
+  })
+
+  it('a different table or a different op gets its own notice — the key is (op, table)', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    enqueue('inbox_items', 'INBOX-1')
+    await cycle()
+    enqueue('tasks', 'TASK-2', 'delete')
+    await cycle()
+    expect(notices().map((n) => n.count)).toEqual([1, 1, 1])
+  })
+
+  it('a table whose name extends another does not fold into it', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    enqueue('tasks_archive', 'TASK-2')
+    await cycle()
+    expect(notices()).toHaveLength(2)
+  })
+
+  it('a byte-identical retry of the same conflict does not count up (TASK-1508 AC-2 kept)', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    expect(notices()).toEqual([expect.objectContaining({ count: 1 })])
+  })
+
+  it('an archived notice is not reused: the next conflict opens a new one', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    db.prepare("UPDATE inbox_items SET status = 'archived'").run()
+    enqueue('tasks', 'TASK-2')
+    await cycle()
+    expect(notices().map((n) => [n.status, n.count])).toEqual([
+      ['archived', 1],
+      ['raw', 1]
+    ])
+  })
+
+  it('the no-op skip stays: a lamport tie neither inserts nor counts up', async () => {
+    enqueue('tasks', 'TASK-1')
+    await cycle()
+    enqueue('tasks', 'TASK-2')
+    await runSyncCycle({
+      db,
+      client: new EqualityConflictSink(),
+      pullSource: pullSource([]),
+      origin: 'laptop',
+      isReachable: reachable,
+      jwtState: 'none',
+      nowMs,
+      nowIso
+    })
+    expect(notices()).toEqual([expect.objectContaining({ count: 1 })])
+  })
+
+  it('past the 20-row cap an open notice still counts up, but no new key gets a row', async () => {
+    for (let i = 0; i < 20; i++) {
+      enqueue(`storm_${i}`, `S${i}`)
+      await cycle()
+    }
+    enqueue('storm_0', 'S-again')
+    await cycle()
+    enqueue('storm_new', 'X')
+    await cycle()
+    const rows = notices()
+    expect(rows).toHaveLength(20)
+    expect(rows[0].count).toBe(2)
+    expect(rows.some((n) => n.content.includes('storm_new'))).toBe(false)
   })
 })
