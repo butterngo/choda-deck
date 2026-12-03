@@ -58,7 +58,11 @@ async function openPlaywrightDriver(): Promise<PageDriver> {
     })
     page.on('pageerror', () => consoleErrors++)
     try {
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 })
+      // `load`, not `networkidle`: the companion polls the adapter, and one slow
+      // call (a cold /daily-report git scan, ~7s idle, longer under the test run)
+      // failed the whole measure with no scorecard. Idle is best-effort.
+      await page.goto(url, { waitUntil: 'load', timeout: 30_000 })
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined)
       const lcpMs = await page.evaluate(
         (settle) =>
           new Promise<number | null>((resolve) => {
