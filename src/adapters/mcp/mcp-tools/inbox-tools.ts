@@ -5,9 +5,23 @@ import { LifecycleError } from '../../../core/domain/lifecycle/errors'
 import type { InboxOperations } from '../../../core/domain/interfaces/inbox-repository.interface'
 import type { ConversationOperations } from '../../../core/domain/interfaces/conversation-repository.interface'
 import type { InboxLifecycleOperations } from '../../../core/domain/interfaces/inbox-lifecycle.interface'
+import type { TaskOperations } from '../../../core/domain/interfaces/task-repository.interface'
 import { callerMemberOrNull } from '../caller-identity'
+import { addInboxWithDedupe } from '../../../core/domain/similarity/inbox-dedupe'
+import type { EmbeddingCache } from '../../../core/domain/similarity/text-similarity'
 
-export type InboxToolsDeps = InboxOperations & ConversationOperations & InboxLifecycleOperations
+export type InboxToolsDeps = InboxOperations &
+  ConversationOperations &
+  InboxLifecycleOperations &
+  Pick<TaskOperations, 'findTasks'>
+
+// TASK-3636 — given on the local (stdio, SQLite) server only: there inbox_add
+// answers an exact duplicate with the existing id and lists similar open items
+// and tasks. The remote server omits it and keeps the plain insert (out of scope).
+export interface InboxDedupeOptions {
+  cache: EmbeddingCache
+  now?: () => number
+}
 
 async function tryLifecycle<T>(
   fn: () => T | Promise<T>
@@ -20,11 +34,20 @@ async function tryLifecycle<T>(
   }
 }
 
-export const register = (server: InstrumentedServer, svc: InboxToolsDeps): void => {
+export const register = (
+  server: InstrumentedServer,
+  svc: InboxToolsDeps,
+  dedupe?: InboxDedupeOptions
+): void => {
   server.registerTool(
     'inbox_add',
     {
-      description: 'Add a raw idea to inbox. Returns INBOX-NNN with status=raw.',
+      description:
+        'Add a raw idea to inbox. Returns INBOX-NNN with status=raw. Locally: when the same ' +
+        'content (whitespace-normalized) is already an open item of the project created < 24 h ' +
+        'ago, returns { id, duplicateOf } with that id and inserts nothing; otherwise the new ' +
+        "item carries similar: [{ id, kind: 'inbox' | 'task', similarity }] — open items and " +
+        'open task titles whose embedding cosine passes the threshold. Nothing is merged.',
       inputSchema: {
         projectId: z.string().describe('Project ID (required)'),
         content: z.string().describe('Raw idea content'),
@@ -36,10 +59,13 @@ export const register = (server: InstrumentedServer, svc: InboxToolsDeps): void 
           )
       }
     },
-    async ({ projectId, content, workspaceId }) =>
-      textResponse(
-        await svc.createInbox({ projectId, content, workspaceId, createdBy: callerMemberOrNull() })
+    async ({ projectId, content, workspaceId }) => {
+      const input = { projectId, content, workspaceId, createdBy: callerMemberOrNull() }
+      if (!dedupe) return textResponse(await svc.createInbox(input))
+      return textResponse(
+        await addInboxWithDedupe(input, { svc, cache: dedupe.cache, now: dedupe.now })
       )
+    }
   )
 
   server.registerTool(
