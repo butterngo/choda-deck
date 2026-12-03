@@ -1,7 +1,8 @@
 // TASK-3637 — inbox_list({ groupBy: 'cluster' }) through the real tool handler
 // over an in-memory SqliteTaskService. The fixture is the 18 open exact-duplicate
-// groups (36 rows) frozen on 2026-12-03; the real-model run of the same fixture
-// lives in inbox-clusters-eval.test.ts (CHODA_EMBEDDING_EVAL=1).
+// groups (36 rows) frozen on 2026-12-03: one templated monitor notice that differs
+// only by task id. Clustering is exact normalized content only (Butter, 2026-12-03),
+// so the fixture must come back as 18 clusters even when every cosine is 1.
 
 import * as fs from 'fs'
 import * as path from 'path'
@@ -32,23 +33,16 @@ const DUPLICATE_GROUPS = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures', 'open-duplicate-groups-2026-12-03.json'), 'utf8')
 ) as DuplicateGroupsFixture
 
-// Fixed vectors by marker word, so the test sets every cosine exactly.
-// A·B = 0.8, B·C = 0.8, A·C = 0.28 — a chain A~B~C where A and C are not alike.
-const VECTORS: Record<string, number[]> = {
-  alpha: [1, 0, 0],
-  bravo: [0.8, 0.6, 0],
-  charlie: [0.28, 0.96, 0],
-  other: [0, 0, 1]
-}
-class MarkerProvider implements EmbeddingProvider {
-  readonly id = 'marker-test'
+// Every text gets the same vector, so any embedding path would see cosine 1 between
+// all items and merge everything. Clustering must ignore it (exact content only).
+class SameVectorProvider implements EmbeddingProvider {
+  readonly id = 'same-vector-test'
   readonly dims = 3
-  async embed(text: string): Promise<Float32Array> {
-    const key = Object.keys(VECTORS).find((k) => text.toLowerCase().includes(k)) ?? 'other'
-    return Float32Array.from(VECTORS[key])
+  async embed(): Promise<Float32Array> {
+    return Float32Array.from([1, 0, 0])
   }
   async embedBatch(texts: string[]): Promise<Float32Array[]> {
-    return Promise.all(texts.map((t) => this.embed(t)))
+    return texts.map(() => Float32Array.from([1, 0, 0]))
   }
 }
 
@@ -106,10 +100,10 @@ describe('TASK-3637 inbox_list groupBy cluster on the 2026-12-03 duplicate fixtu
     expect(DUPLICATE_GROUPS.groups.flatMap((g) => g.members)).toHaveLength(36)
   })
 
-  it('without an embedding model, returns each of the 18 groups as exactly one leader cluster', async () => {
+  it('returns each of the 18 groups as exactly one leader cluster, even when every cosine is 1', async () => {
     // Inserted newest group first so the created_at sort, not insertion, sets the order.
     for (const g of [...DUPLICATE_GROUPS.groups].reverse()) g.members.forEach((m) => insert(m))
-    const clusters = await clustersOf(new NoopEmbeddingProvider('test'))
+    const clusters = await clustersOf(new SameVectorProvider())
 
     expect(clusters).toHaveLength(18)
     const got = clusters.map((c) => ids(c).sort()).sort((a, b) => a[0].localeCompare(b[0]))
@@ -134,20 +128,19 @@ describe('TASK-3637 leader clustering', () => {
     content
   })
 
-  it('does not chain A~B~C: C is compared to the leader A only, not to B', async () => {
-    insert(row('A', 1, 'alpha issue'))
-    insert(row('B', 2, 'bravo issue'))
-    insert(row('C', 3, 'charlie issue'))
-    const clusters = await clustersOf(new MarkerProvider())
-    // Single-linkage would give one cluster {A, B, C} through B.
-    expect(clusters.map(ids)).toEqual([['A', 'B'], ['C']])
+  it('joins only on equal normalized content: texts differing by one id stay apart', async () => {
+    insert(row('A', 1, 'run TASK-1 waiting on you'))
+    insert(row('B', 2, 'run TASK-2 waiting on you'))
+    insert(row('C', 3, '  run TASK-1\t waiting   on you '))
+    const clusters = await clustersOf(new SameVectorProvider())
+    expect(clusters.map(ids)).toEqual([['A', 'C'], ['B']])
   })
 
-  it('created_at order picks the leader: the same three items started from B form one cluster', async () => {
-    insert(row('A', 2, 'alpha issue'))
-    insert(row('B', 1, 'bravo issue'))
-    insert(row('C', 3, 'charlie issue'))
-    const clusters = await clustersOf(new MarkerProvider())
+  it('created_at order picks the leader, whatever the insertion order', async () => {
+    insert(row('A', 2, 'same text'))
+    insert(row('B', 1, 'same text'))
+    insert(row('C', 3, 'same text'))
+    const clusters = await clustersOf(new NoopEmbeddingProvider('test'))
     expect(clusters).toEqual([expect.objectContaining({ leaderId: 'B' })])
     expect(clusters.map(ids)).toEqual([['B', 'A', 'C']])
   })
@@ -157,16 +150,16 @@ describe('TASK-3637 leader clustering', () => {
     insert(row('B', 2, 'same text'), 'q')
     insert(row('C', 3, 'same   text'))
     insert(row('D', 4, 'same text'), 'p', 'archived')
-    const all = await clustersOf(new MarkerProvider())
+    const all = await clustersOf(new SameVectorProvider())
     expect(all.map(ids)).toEqual([['A', 'C'], ['B']])
-    const p = await clustersOf(new MarkerProvider(), { projectId: 'p' })
+    const p = await clustersOf(new SameVectorProvider(), { projectId: 'p' })
     expect(p.map(ids)).toEqual([['A', 'C']])
   })
 
   it('without groupBy inbox_list returns the plain array, unchanged', async () => {
     insert(row('A', 1, 'same text'))
     insert(row('B', 2, 'same text'))
-    const out = await call(listHandler(new MarkerProvider()), { projectId: 'p' })
+    const out = await call(listHandler(new SameVectorProvider()), { projectId: 'p' })
     expect(Array.isArray(out)).toBe(true)
     expect((out as Array<{ id: string }>).map((i) => i.id).sort()).toEqual(['A', 'B'])
   })

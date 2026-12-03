@@ -114,8 +114,8 @@ export const register = (
       .describe(
         "'cluster': return { clusters: [{ leaderId, members }] } instead of a list. Open " +
           'items (raw/researching/ready, or only `status` when given) in created_at order; ' +
-          'an item joins the first cluster of its project whose leader has the same ' +
-          'whitespace-normalized content or an embedding cosine at the inbox_add threshold, ' +
+          'an item joins the cluster of its project whose leader has the same ' +
+          'whitespace-normalized content (exact match, no embedding similarity), ' +
           'otherwise it leads a new cluster. Members oldest first, leader first.'
       )
   }
@@ -139,7 +139,7 @@ export const register = (
       }
       const statuses = status ? [status] : OPEN_INBOX_STATUSES
       const lists = await Promise.all(statuses.map((s) => svc.findInbox({ ...filter, status: s })))
-      return textResponse({ clusters: await clusterInboxItems(lists.flat(), dedupe.cache) })
+      return textResponse({ clusters: await clusterInboxItems(lists.flat()) })
     }
   )
 

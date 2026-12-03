@@ -1,21 +1,19 @@
 // TASK-3637 — inbox_list({ groupBy: 'cluster' }) groups open items into leader
 // clusters so /research-inbox reads one investigation per cluster.
 //
-// Leader clustering, not single-linkage: items are walked in created_at order and
-// an item joins the FIRST cluster whose leader (its oldest item) it matches —
-// same normalized content, or embedding cosine >= SIMILARITY_THRESHOLD (TASK-3636).
-// It is compared to the leader only, never to the other members, so a chain
-// A~B~C cannot pull C into A's cluster when C is not like A. Union-find over all
-// similar pairs chained 1,129 inbox items into one cluster (algo-tier7-laws, law 6).
+// Exact normalized content only, no embedding similarity. Items are walked in
+// created_at order; an item joins the cluster whose leader (its oldest item) has
+// the same project and the same normalizeContent key, otherwise it leads a new one.
+//
+// Why no embeddings here: the 2026-12-03 open duplicates were 18 copies of one
+// templated notice ("[monitor:…] run TASK-X waiting on you") that differ only by
+// task id; MiniLM at SIMILARITY_THRESHOLD merged all 36 rows into one cluster.
+// Per algo-tier7-laws law 7, the noisy notice is fixed at its source rather than
+// by tuning a threshold. Embedding similarity stays in inbox_add (TASK-3636).
 // Items of different projects never share a cluster.
 
 import type { InboxItem } from '../task-types'
-import {
-  cosineSimilarity,
-  normalizeContent,
-  SIMILARITY_THRESHOLD,
-  type EmbeddingCache
-} from './text-similarity'
+import { normalizeContent } from './text-similarity'
 
 export interface InboxCluster {
   leaderId: string
@@ -29,33 +27,22 @@ export function byCreatedAt(a: InboxItem, b: InboxItem): number {
 
 /**
  * Leader clusters of `items`, in leader created_at order; members oldest first,
- * the leader being members[0]. Without a cache, or when embedding is unavailable
- * (noop provider), only exact normalized content groups items.
+ * the leader being members[0]. Two items share a cluster only when they have the
+ * same project and the same normalized content.
  */
-export async function clusterInboxItems(
-  items: InboxItem[],
-  cache: EmbeddingCache | null,
-  threshold: number = SIMILARITY_THRESHOLD
-): Promise<InboxCluster[]> {
-  const ordered = [...items].sort(byCreatedAt)
-  const keys = ordered.map((item) => normalizeContent(item.content))
-  const vectors =
-    cache && ordered.length > 1 ? await cache.embedAll(ordered.map((i) => i.content)) : null
-
+export function clusterInboxItems(items: InboxItem[]): InboxCluster[] {
   const clusters: InboxCluster[] = []
-  const leaderIndex: number[] = []
-  ordered.forEach((item, i) => {
-    const c = leaderIndex.findIndex((l) => {
-      if (ordered[l].projectId !== item.projectId) return false
-      if (keys[l] === keys[i]) return true
-      return vectors !== null && cosineSimilarity(vectors[l], vectors[i]) >= threshold
-    })
-    if (c === -1) {
-      leaderIndex.push(i)
-      clusters.push({ leaderId: item.id, members: [item] })
+  const byKey = new Map<string, InboxCluster>()
+  for (const item of [...items].sort(byCreatedAt)) {
+    const key = `${item.projectId ?? ''}\u0000${normalizeContent(item.content)}`
+    const cluster = byKey.get(key)
+    if (cluster) {
+      cluster.members.push(item)
     } else {
-      clusters[c].members.push(item)
+      const created = { leaderId: item.id, members: [item] }
+      byKey.set(key, created)
+      clusters.push(created)
     }
-  })
+  }
   return clusters
 }
