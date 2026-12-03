@@ -870,6 +870,7 @@ function createM2Tables(db: Database.Database): void {
       recall_count INTEGER DEFAULT 0
     )
   `)
+  createAgentMemoryFts(db)
   // TASK-2605 — deploy checklist ticks per goal and environment; synced
   // (SYNCABLE_TABLES adds the sync_* columns). The synthetic id is
   // `<goal>:<env>:<item_key>` because the sync engine keys on a single id.
@@ -897,6 +898,40 @@ function createM2Tables(db: Database.Database): void {
       to_status TEXT NOT NULL,
       at TEXT NOT NULL
     )
+  `)
+}
+
+// TASK-3255: lexical index over agent_memories.content for BM25 recall, the
+// TASK-3253 knowledge_fts pattern. Kept in step by triggers rather than by the
+// repository, so rows written by the sync engine (which bypasses the
+// repository) are indexed too. The insert trigger deletes first because an
+// INSERT OR REPLACE does not fire the delete trigger. The backfill indexes rows
+// written before the table existed; it is a no-op once they are all in.
+function createAgentMemoryFts(db: Database.Database): void {
+  db.exec(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS agent_memories_fts USING fts5(id UNINDEXED, content, tokenize = 'unicode61 remove_diacritics 2')"
+  )
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS agent_memories_fts_ai AFTER INSERT ON agent_memories BEGIN
+      DELETE FROM agent_memories_fts WHERE id = new.id;
+      INSERT INTO agent_memories_fts (id, content) VALUES (new.id, new.content);
+    END
+  `)
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS agent_memories_fts_au AFTER UPDATE OF content ON agent_memories BEGIN
+      DELETE FROM agent_memories_fts WHERE id = old.id;
+      INSERT INTO agent_memories_fts (id, content) VALUES (new.id, new.content);
+    END
+  `)
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS agent_memories_fts_ad AFTER DELETE ON agent_memories BEGIN
+      DELETE FROM agent_memories_fts WHERE id = old.id;
+    END
+  `)
+  db.exec(`
+    INSERT INTO agent_memories_fts (id, content)
+    SELECT id, content FROM agent_memories
+    WHERE id NOT IN (SELECT id FROM agent_memories_fts)
   `)
 }
 

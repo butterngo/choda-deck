@@ -154,7 +154,7 @@ export const register = (
     {
       description:
         'Start a new work session bound to a specific task. Sets the task to IN-PROGRESS and returns last handoff + active context. Call task_list or roadmap first to pick a taskId. Pass cwd to auto-detect workspaceId from registered workspaces. Multiple active sessions per workspace are allowed, but a task can only be linked to one active session at a time. ' +
-        'Response also includes `recalledMemories`: prior episodic/procedural memories matching the session scopes (task → workspace → project), ranked by importance. Empty array when nothing matches. When non-empty, echo a 1-line summary to the user so resumed context shows continuity from prior sessions — do NOT silently consume them. ' +
+        'Response also includes `recalledMemories`: prior episodic/procedural memories matching the session scopes (task → workspace → project): the 10 most relevant to the task title and body (BM25 × importance × age decay). Empty array when nothing matches. When non-empty, echo a 1-line summary to the user so resumed context shows continuity from prior sessions — do NOT silently consume them. ' +
         '`relevantGotchas`: gotchas whose GUARDS code_ref covers code this task touches — read each before editing that code.',
       inputSchema: {
         projectId: z.string().describe('Project ID'),

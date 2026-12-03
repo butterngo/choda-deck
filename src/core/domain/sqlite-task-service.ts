@@ -153,7 +153,7 @@ import { ProjectMemberRepository } from './repositories/project-member-repositor
 import { CounterRepository } from './repositories/counter-repository'
 import { ToolInvocationsRepository } from './repositories/tool-invocations-repository'
 import { SessionEventRepository } from './repositories/session-event-repository'
-import { AgentMemoryRepository } from './repositories/agent-memory-repository'
+import { AgentMemoryRepository, type RankedMemory } from './repositories/agent-memory-repository'
 import type {
   ToolInvocation,
   ToolInvocationAggregate,
@@ -880,16 +880,21 @@ export class SqliteTaskService
     return this.recallMemoriesSync(input)
   }
 
+  // TASK-3255 — each scope is ranked in SQL (BM25 × importance × age decay, see
+  // AgentMemoryRepository.rank); the merge keeps that order. Scores of different
+  // scopes compare because bm25 statistics span the whole agent_memories_fts
+  // table. Recall writes nothing: recall_count is no longer bumped.
   private recallMemoriesSync(input: MemoryRecallInput): import('./task-types').AgentMemory[] {
-    const { taskId, workspaceId, projectId, userId, tags, limit } = input
+    const { taskId, workspaceId, projectId, userId, tags, limit, query } = input
     const seen = new Set<string>()
-    const merged: import('./task-types').AgentMemory[] = []
+    const merged: RankedMemory[] = []
+    const ts = new Date().toISOString()
 
     const collect = (scopeType: import('./task-types').MemoryScopeType, scopeId: string): void => {
-      const rows = this.agentMemories.recall({ scopeType, scopeId, tags, limit })
+      const rows = this.agentMemories.rank({ scopeType, scopeId, tags, limit, query, now: ts })
       for (const row of rows) {
-        if (!seen.has(row.id)) {
-          seen.add(row.id)
+        if (!seen.has(row.memory.id)) {
+          seen.add(row.memory.id)
           merged.push(row)
         }
       }
@@ -900,13 +905,10 @@ export class SqliteTaskService
     if (projectId) collect('project', projectId)
     if (userId) collect('user', userId)
 
-    merged.sort((a, b) => b.importance - a.importance || b.recallCount - a.recallCount)
+    merged.sort((a, b) => Number(b.matched) - Number(a.matched) || b.score - a.score)
 
     const result = limit !== undefined ? merged.slice(0, limit) : merged
-    for (const m of result) {
-      this.agentMemories.updateRecallStats(m.id)
-    }
-    return result
+    return result.map((r) => r.memory)
   }
 
   async markMemoryPromoted(memoryId: string, adrSlug: string): Promise<void> {

@@ -18,6 +18,8 @@ export interface MemoryRecallInput {
   userId?: string
   tags?: string[]
   limit?: number
+  /** Free text the memories are ranked against by BM25 (TASK-3255). */
+  query?: string
 }
 
 export interface AgentMemoryOperations {

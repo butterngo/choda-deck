@@ -4,7 +4,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as os from 'os'
 import { initSchema } from '../schema'
-import { AgentMemoryRepository } from '../agent-memory-repository'
+import { AgentMemoryRepository, MEMORY_HALF_LIFE_DAYS } from '../agent-memory-repository'
 
 let tmpDir: string
 let db: Database.Database
@@ -112,7 +112,7 @@ describe('AgentMemoryRepository.recall', () => {
     expect(result[0].content).toBe('Ep')
   })
 
-  it('ranks by importance DESC then recall_count DESC', () => {
+  it('ranks by importance when there is no query and ages are equal', () => {
     memories.create({
       scopeType: 'project',
       scopeId: 'p1',
@@ -169,27 +169,6 @@ describe('AgentMemoryRepository.recall', () => {
   })
 })
 
-describe('AgentMemoryRepository.updateRecallStats', () => {
-  it('increments recall_count and sets last_recalled_at', () => {
-    const mem = memories.create({
-      scopeType: 'project',
-      scopeId: 'p1',
-      memoryType: 'episodic',
-      content: 'x'
-    })
-    expect(mem.recallCount).toBe(0)
-    expect(mem.lastRecalledAt).toBeNull()
-
-    memories.updateRecallStats(mem.id)
-    const updated = memories.get(mem.id)!
-    expect(updated.recallCount).toBe(1)
-    expect(updated.lastRecalledAt).toBeTruthy()
-
-    memories.updateRecallStats(mem.id)
-    expect(memories.get(mem.id)!.recallCount).toBe(2)
-  })
-})
-
 describe('AgentMemoryRepository.promoteMarkPromoted', () => {
   it('adds a promoted tag to the memory', () => {
     const mem = memories.create({
@@ -231,5 +210,115 @@ describe('AgentMemoryRepository.promoteMarkPromoted', () => {
 
   it('is a no-op for a missing id', () => {
     expect(() => memories.promoteMarkPromoted('NO-SUCH', 'adr-x')).not.toThrow()
+  })
+})
+
+describe('AgentMemoryRepository.recall — tag filter before LIMIT (TASK-3255)', () => {
+  it('returns limit rows, all tagged, even when untagged rows outrank them', () => {
+    for (let i = 0; i < 5; i++) {
+      memories.create({
+        scopeType: 'project',
+        scopeId: 'p1',
+        memoryType: 'episodic',
+        content: `untagged high ${i}`,
+        importance: 90
+      })
+    }
+    for (let i = 0; i < 6; i++) {
+      memories.create({
+        scopeType: 'project',
+        scopeId: 'p1',
+        memoryType: 'episodic',
+        content: `tagged low ${i}`,
+        tags: ['x'],
+        importance: 40
+      })
+    }
+    const out = memories.recall({ scopeType: 'project', scopeId: 'p1', tags: ['x'], limit: 5 })
+    expect(out).toHaveLength(5)
+    expect(out.every((m) => m.tags.includes('x'))).toBe(true)
+  })
+})
+
+describe('AgentMemoryRepository.rank — BM25 × importance × age decay (TASK-3255)', () => {
+  const NOW = '2026-12-03T00:00:00.000Z'
+  const daysAgo = (d: number): string => new Date(Date.parse(NOW) - d * 86_400_000).toISOString()
+  const seed = (id: string, content: string, importance: number, createdAt = NOW): void => {
+    memories.create({ id, scopeType: 'project', scopeId: 'p1', memoryType: 'episodic', content, importance })
+    db.prepare('UPDATE agent_memories SET created_at = ? WHERE id = ?').run(createdAt, id)
+  }
+
+  it('ranks a memory sharing query terms above a more important one that shares none', () => {
+    seed('M1', 'sqlite migration broke the fts trigger', 50)
+    seed('M2', 'prefer short replies on telegram', 90)
+    const out = memories.rank({
+      scopeType: 'project',
+      scopeId: 'p1',
+      query: 'fix the sqlite fts migration',
+      now: NOW
+    })
+    expect(out.map((r) => r.memory.id)).toEqual(['M1', 'M2'])
+    expect(out[0].matched).toBe(true)
+    expect(out[1].matched).toBe(false)
+  })
+
+  it('among matching memories, a stronger BM25 match wins at equal importance and age', () => {
+    seed('weak', 'sqlite came up once in a long note about deploys and releases', 60)
+    seed('strong', 'sqlite fts sqlite fts index rebuild', 60)
+    const out = memories.recall({ scopeType: 'project', scopeId: 'p1', query: 'sqlite fts', now: NOW })
+    expect(out.map((m) => m.id)).toEqual(['strong', 'weak'])
+  })
+
+  it('halves the score of a memory one half-life old', () => {
+    seed('new', 'same words', 60, NOW)
+    seed('old', 'same words', 60, daysAgo(MEMORY_HALF_LIFE_DAYS))
+    const out = memories.rank({ scopeType: 'project', scopeId: 'p1', now: NOW })
+    expect(out.map((r) => r.memory.id)).toEqual(['new', 'old'])
+    expect(out[1].score / out[0].score).toBeCloseTo(0.5, 6)
+  })
+
+  it('lets a newer, less important memory overtake an old important one', () => {
+    seed('old-important', 'a', 90, daysAgo(MEMORY_HALF_LIFE_DAYS * 3))
+    seed('new-plain', 'b', 50, NOW)
+    const out = memories.recall({ scopeType: 'project', scopeId: 'p1', now: NOW })
+    expect(out.map((m) => m.id)).toEqual(['new-plain', 'old-important'])
+  })
+
+  it('ignores a query with no word in it', () => {
+    seed('a', 'alpha', 80)
+    seed('b', 'beta', 40)
+    const out = memories.recall({ scopeType: 'project', scopeId: 'p1', query: '--- :: ()', now: NOW })
+    expect(out.map((m) => m.id)).toEqual(['a', 'b'])
+  })
+
+  it('keeps the index in step with content updates and deletes', () => {
+    seed('x', 'original words', 50)
+    db.prepare("UPDATE agent_memories SET content = 'replacement text' WHERE id = 'x'").run()
+    const hit = (q: string): boolean =>
+      memories.rank({ scopeType: 'project', scopeId: 'p1', query: q, now: NOW })[0]?.matched ?? false
+    expect(hit('original')).toBe(false)
+    expect(hit('replacement')).toBe(true)
+    db.prepare("DELETE FROM agent_memories WHERE id = 'x'").run()
+    const left = db.prepare('SELECT COUNT(*) AS n FROM agent_memories_fts').get() as { n: number }
+    expect(left.n).toBe(0)
+  })
+
+  it('backfills rows that existed before the index on the next initSchema', () => {
+    seed('pre', 'written before the index existed', 50)
+    db.exec('DELETE FROM agent_memories_fts')
+    initSchema(db)
+    const out = memories.rank({ scopeType: 'project', scopeId: 'p1', query: 'index', now: NOW })
+    expect(out[0].matched).toBe(true)
+  })
+
+  it('does not throw on corrupted tags JSON when filtering by tag', () => {
+    db.prepare(
+      `INSERT INTO agent_memories (id, scope_type, scope_id, memory_type, content, tags)
+       VALUES ('bad', 'project', 'p1', 'episodic', 'c', 'NOT_JSON')`
+    ).run()
+    seed('good', 'c', 50)
+    db.prepare(`UPDATE agent_memories SET tags = '["x"]' WHERE id = 'good'`).run()
+    const out = memories.recall({ scopeType: 'project', scopeId: 'p1', tags: ['x'] })
+    expect(out.map((m) => m.id)).toEqual(['good'])
   })
 })

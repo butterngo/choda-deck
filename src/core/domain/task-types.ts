@@ -501,4 +501,10 @@ export interface MemoryRecallQuery {
   memoryType?: MemoryType
   tags?: string[]
   limit?: number
+  /** Free text ranked against memory content by BM25 (TASK-3255). */
+  query?: string
+  /** ISO time the age decay is measured from. Defaults to the current time. */
+  now?: string
+  /** Overrides MEMORY_HALF_LIFE_DAYS — only the half-life sweep passes it. */
+  halfLifeDays?: number
 }
