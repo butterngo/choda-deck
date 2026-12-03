@@ -157,3 +157,53 @@ describe('M1 schema migrations', () => {
     expect(cols.filter((c) => c === 'checkpoint')).toHaveLength(1)
   })
 })
+
+describe('inbox_items conflict-aggregation columns (TASK-3635)', () => {
+  function inboxCols(): Array<{ name: string; type: string; notnull: number }> {
+    return db.pragma('table_info(inbox_items)') as Array<{
+      name: string
+      type: string
+      notnull: number
+    }>
+  }
+
+  it('adds nullable count INTEGER and last_seen_at TEXT', () => {
+    const cols = inboxCols()
+    expect(cols.find((c) => c.name === 'count')).toMatchObject({ type: 'INTEGER', notnull: 0 })
+    expect(cols.find((c) => c.name === 'last_seen_at')).toMatchObject({ type: 'TEXT', notnull: 0 })
+  })
+
+  it('is idempotent — a second and third initSchema neither throws nor duplicates the columns', () => {
+    db.prepare(
+      "INSERT INTO inbox_items (id, content, count, last_seen_at) VALUES ('INBOX-1', 'x', 3, 't')"
+    ).run()
+    expect(() => {
+      initSchema(db)
+      initSchema(db)
+    }).not.toThrow()
+    const names = inboxCols().map((c) => c.name)
+    expect(names.filter((n) => n === 'count')).toHaveLength(1)
+    expect(names.filter((n) => n === 'last_seen_at')).toHaveLength(1)
+    expect(
+      db.prepare("SELECT count, last_seen_at FROM inbox_items WHERE id = 'INBOX-1'").get()
+    ).toEqual({
+      count: 3,
+      last_seen_at: 't'
+    })
+  })
+
+  it('adds the columns to an inbox_items table created before they existed', () => {
+    const old = new Database(':memory:')
+    old.exec(
+      `CREATE TABLE inbox_items (id TEXT PRIMARY KEY, project_id TEXT, content TEXT NOT NULL,
+       status TEXT NOT NULL DEFAULT 'raw', linked_task_id TEXT,
+       created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`
+    )
+    initSchema(old)
+    const names = (old.pragma('table_info(inbox_items)') as Array<{ name: string }>).map(
+      (c) => c.name
+    )
+    expect(names).toEqual(expect.arrayContaining(['count', 'last_seen_at']))
+    old.close()
+  })
+})

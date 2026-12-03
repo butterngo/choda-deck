@@ -107,7 +107,7 @@ export async function runSyncCycle(deps: SyncCycleDeps): Promise<void> {
     origin: deps.origin,
     isReachable: deps.isReachable,
     onConflict: (c) => {
-      surfaceConflict(deps.db, c)
+      surfaceConflict(deps.db, c, nowIso())
       appendSyncEvent(deps.db, {
         at: nowMs(),
         kind: 'conflict',
@@ -146,14 +146,19 @@ export async function runSyncCycle(deps: SyncCycleDeps): Promise<void> {
  * Write a raw inbox item recording a dropped op, directly (not via the wrapped service).
  * Mints an INBOX-NNN id from the shared counter, matching the inbox repo.
  *
- * Returns whether an item was actually written. The durable record in `sync_conflicts`
- * and the activity-feed event are written by the caller either way — this gate is about
- * what is worth putting in FRONT OF A HUMAN, not about what is recorded.
+ * Returns whether an item was actually written (inserted, or an open notice counted
+ * up). The durable record in `sync_conflicts` and the activity-feed event are written
+ * by the caller either way — this gate is about what is worth putting in FRONT OF A
+ * HUMAN, not about what is recorded.
  *
  * TASK-1508: this path produced 931 raw rows (95% of the inbox) before a bulk archive on
  * 2026-07-30, and nobody has ever acted on one as a real task.
+ *
+ * TASK-3635: conflicts that differ only in the row id are one notice. The lab found 1,129
+ * conflict items collapse to 19 templates once ids are masked, so a notice is keyed by
+ * (op, table) and carries `count` + `last_seen_at` instead of one row per row id.
  */
-function surfaceConflict(db: Database.Database, c: ConflictRecord): boolean {
+function surfaceConflict(db: Database.Database, c: ConflictRecord, seenAt: string): boolean {
   // AC-1 — at lamport EQUALITY the local write was a no-op against an identical remote
   // copy: nothing was lost, so "your local change was not applied. Review and re-apply if
   // needed." is alarming and false. Every one of the 53 rows still in the inbox on
@@ -164,11 +169,32 @@ function surfaceConflict(db: Database.Database, c: ConflictRecord): boolean {
 
   // AC-2 — one item per conflict, not one per attempt. The drain retries the same op
   // across cycles, which produced byte-identical rows 0.08s apart (INBOX-1632/1633/1634
-  // for TASK-1500). Matching on content covers that without needing a schema change.
+  // for TASK-1500). A byte-identical retry is the same conflict, so it does not count up
+  // the aggregated notice either.
   const duplicate = db
     .prepare(`SELECT 1 FROM inbox_items WHERE status = 'raw' AND content = ? LIMIT 1`)
     .get(content)
   if (duplicate) return false
+
+  // TASK-3635 — an open notice for the same (op, table) absorbs this conflict. Checked
+  // before the cap: counting up an existing notice adds no row, so the cap does not apply.
+  // `substr` rather than LIKE: table names contain `_`, a LIKE wildcard.
+  const key = conflictKeyPrefix(c)
+  const open = db
+    .prepare(
+      `SELECT id FROM inbox_items
+       WHERE status = 'raw' AND substr(content, 1, length(?)) = ?
+       ORDER BY created_at, rowid LIMIT 1`
+    )
+    .get(key, key) as { id: string } | undefined
+  if (open) {
+    db.prepare(
+      `UPDATE inbox_items
+       SET count = COALESCE(count, 1) + 1, last_seen_at = ?, updated_at = ?
+       WHERE id = ?`
+    ).run(seenAt, seenAt, open.id)
+    return true
+  }
 
   // AC-4 — a storm must not be able to re-bury the inbox. Past the cap we stop writing
   // entirely; `sync_conflicts` and the activity feed keep every record, so this bounds
@@ -184,11 +210,10 @@ function surfaceConflict(db: Database.Database, c: ConflictRecord): boolean {
     )
     .get() as { last_number: number }
   const id = `INBOX-${String(row.last_number).padStart(3, '0')}`
-  const ts = now()
   db.prepare(
-    `INSERT INTO inbox_items (id, project_id, content, status, created_at, updated_at)
-     VALUES (?, ?, ?, 'raw', ?, ?)`
-  ).run(id, projectIdFor(db, c.tableName, c.rowId), content, ts, ts)
+    `INSERT INTO inbox_items (id, project_id, content, status, count, last_seen_at, created_at, updated_at)
+     VALUES (?, ?, ?, 'raw', 1, ?, ?, ?)`
+  ).run(id, projectIdFor(db, c.tableName, c.rowId), content, seenAt, seenAt, seenAt)
   return true
 }
 
@@ -238,10 +263,19 @@ function projectIdFor(db: Database.Database, tableName: string, rowId: string): 
 
 const CONFLICT_PREFIX = '[sync conflict]'
 
+/**
+ * The aggregation key as it appears at the start of the stored text: op and table, but
+ * not the row id — the id is the one part that varies between conflicts of one kind.
+ * The trailing space keeps `tasks` from matching a `tasks_x` table.
+ */
+function conflictKeyPrefix(c: ConflictRecord): string {
+  return `${CONFLICT_PREFIX} ${c.op} on ${c.tableName} `
+}
+
 /** The human-facing text. Split out so the dedup check compares the exact stored string. */
 function conflictContent(c: ConflictRecord): string {
   return (
-    `${CONFLICT_PREFIX} ${c.op} on ${c.tableName} ${c.rowId} dropped by last-writer-wins ` +
+    `${conflictKeyPrefix(c)}${c.rowId} dropped by last-writer-wins ` +
     `(local lamport ${c.lamport} < canonical ${c.canonicalLamport}). The remote copy won; ` +
     `your local change was not applied. Review and re-apply if needed.`
   )
