@@ -1,0 +1,156 @@
+{
+  "description": "TASK-3636 — labelled text pairs for the inbox_add similarity threshold. nonDuplicates: two captures in the same project that share vocabulary but ask for different changes — neither should list the other as similar. paraphrases: the same request worded differently — each should. Swept by text-similarity-eval.test.ts (CHODA_EMBEDDING_EVAL=1).",
+  "nonDuplicates": [
+    [
+      "inbox_add returns the id of an exact duplicate instead of inserting",
+      "inbox_list groups open items into clusters"
+    ],
+    [
+      "session_end moves the task to IMPLEMENTED",
+      "session_start refuses a task that is already IN-PROGRESS"
+    ],
+    [
+      "knowledge_search returns noConfidentMatch when the nearest distance is above the cut",
+      "knowledge_create rejects a Vietnamese title"
+    ],
+    [
+      "ac_check refuses a tick without evidence",
+      "ac_review calls the model to grade acceptance criteria"
+    ],
+    [
+      "Backup the database every day at midnight",
+      "Restore a backup refuses a file from a newer schema"
+    ],
+    [
+      "The companion Today screen shows one focus row per project",
+      "The companion Runs screen shows the last autopilot run"
+    ],
+    [
+      "Sync loop retries a failed push with backoff",
+      "Sync pull skips rows whose Lamport clock is older"
+    ],
+    ["Add a due date filter to task_list", "task_list sorts by priority then by updated time"],
+    [
+      "conversation_decide closes the thread with a decision summary",
+      "conversation_poll returns unread messages since a cursor"
+    ],
+    [
+      "Embedding backfill re-embeds rows after a provider change",
+      "Lexical index tokenizes camelCase identifiers"
+    ],
+    [
+      "Inbox convert refuses a body without a Test Plan section",
+      "Inbox archive records the reason in the item history"
+    ],
+    [
+      "MCP server over HTTP needs a bearer token",
+      "MCP server over stdio writes logs to stderr only"
+    ],
+    [
+      "Deploy check ticks are stored per goal and environment",
+      "Focus board puts overdue tasks above ready tasks"
+    ],
+    ["Rename the workspace column in the projects table", "Add an index on tasks.parent_task_id"],
+    [
+      "Daily digest computes how many sessions were closed",
+      "Weekly digest files one inbox item on Monday"
+    ],
+    [
+      "The Chrome extension captures response bodies in the Network panel",
+      "The Chrome extension adds a button to copy the request as curl"
+    ],
+    [
+      "Investigation resolve requires a confirmed hypothesis",
+      "Investigation start opens a timeline for evidence"
+    ],
+    [
+      "code_ref_upsert pins the commit SHA of a file",
+      "graph_edges lists DEPENDS_ON edges for a task"
+    ],
+    [
+      "Improve loop scores screenshots only when the UI changed",
+      "Improve loop files at most three proposals per day"
+    ],
+    [
+      "Postgres migration adds sync_updated_at to inbox_items",
+      "SQLite schema adds a deleted flag to conversations"
+    ],
+    [
+      "Telegram hub forwards blocked loop notices to the phone",
+      "Telegram hub refuses access changes sent in a message"
+    ],
+    [
+      "memory_write stores an episodic memory with importance",
+      "memory_promote_to_knowledge drafts a proposed ADR"
+    ],
+    [
+      "Stats report counts tool invocations per day",
+      "Stats report breaks token cost down by model"
+    ],
+    [
+      "Cleanup removes worktrees whose branch was merged",
+      "Cleanup deletes artifacts older than thirty days"
+    ],
+    [
+      "The vitest suite fails when a test file never ran",
+      "The vitest suite caps the worker pool at eight"
+    ],
+    [
+      "Knowledge staleness counts commits since the pinned SHA",
+      "Knowledge verify updates lastVerifiedAt"
+    ],
+    [
+      "OAuth mode validates the token audience against the client id",
+      "OAuth mode serves the well-known metadata endpoint"
+    ],
+    [
+      "Fix the companion crash when the database file is locked",
+      "Show the database file size on the companion settings page"
+    ],
+    [
+      "Burn backlog stops on a dirty working tree",
+      "Autopilot opens one pull request per repository"
+    ],
+    [
+      "Feature projection shows which tasks realize a feature note",
+      "Feature link connects a task to a feature note"
+    ],
+    ["Inbox research moves an item to researching", "Inbox ready sets the workspace of an item"],
+    [
+      "Add Vietnamese diacritics stripping to slug generation",
+      "Reject a task title longer than 200 characters"
+    ],
+    [
+      "Retry the embedding model download when the network drops",
+      "Ship the embedding model files inside the companion installer"
+    ]
+  ],
+  "paraphrases": [
+    [
+      "inbox_add should not insert the same content twice",
+      "Adding an identical inbox item a second time creates a duplicate row"
+    ],
+    [
+      "session_end does not tick the acceptance criteria",
+      "Closing a session leaves the AC checkboxes unticked"
+    ],
+    [
+      "knowledge_search is slow on the first query",
+      "The first semantic search takes several seconds"
+    ],
+    [
+      "Backups are never pruned and fill the disk",
+      "Old database backups pile up and use all the disk space"
+    ],
+    [
+      "The companion app shows a blank page after an update",
+      "After updating, the companion window is empty"
+    ],
+    [
+      "Sync drops inbox items captured while offline",
+      "Inbox captures made offline are lost when sync runs"
+    ],
+    ["task_list ignores the assignee filter", "Filtering tasks by assignee returns every task"],
+    ["Show duplicate inbox items together", "Group inbox entries that say the same thing"]
+  ]
+}

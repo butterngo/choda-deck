@@ -50,12 +50,29 @@ import * as memoryPromoteTools from './mcp-tools/memory-promote-to-knowledge'
 import * as acCheckTools from './mcp-tools/ac-check'
 import { checkKnowledgeDatabase } from '../../core/domain/embedding/knowledge-check-db'
 import { knowledgeCheckBootLine } from '../../core/domain/embedding/knowledge-check'
+import type { EmbeddingProvider } from '../../core/domain/embedding/embedding-provider.interface'
+import { EmbeddingCache } from '../../core/domain/similarity/text-similarity'
 
 interface BuildDeps {
   svc: BackendTaskService
   dataDir: string
   artifactsDir: string
   dbPath: string
+  // TASK-3636 — stdio only: inbox_add dedupe + similar (the remote keeps a plain insert).
+  inboxDedupe?: inboxTools.InboxDedupeOptions
+}
+
+// TASK-3636 — reuse the service's own provider (one model load per process).
+// A backend without one gets the dedupe with an always-unavailable provider:
+// exact duplicates still resolve, similar stays [].
+function inboxDedupeOf(svc: object): inboxTools.InboxDedupeOptions {
+  const get = (svc as { getEmbeddingProvider?: () => Promise<EmbeddingProvider> })
+    .getEmbeddingProvider
+  const provider =
+    typeof get === 'function'
+      ? (): Promise<EmbeddingProvider> => get.call(svc)
+      : (): Promise<EmbeddingProvider> => Promise.reject(new Error('no embedding provider'))
+  return { cache: new EmbeddingCache(provider) }
 }
 
 // Tools exposed when MCP_TRANSPORT=http. Stdio keeps the full surface (local
@@ -104,7 +121,7 @@ function buildMcpServer(
   projectTools.register(instrumented, deps.svc)
   workspaceTools.register(instrumented, deps.svc)
   sessionTools.register(instrumented, deps.svc)
-  inboxTools.register(instrumented, deps.svc)
+  inboxTools.register(instrumented, deps.svc, deps.inboxDedupe)
   // ADR-035: stdio-only — deliberately absent from REMOTE_TOOL_ALLOWLIST above.
   investigationTools.register(instrumented, deps.svc)
   backupTools.register(instrumented, deps.svc, deps.dataDir, deps.dbPath)
@@ -215,7 +232,7 @@ export async function startMcpServer(): Promise<void> {
     return
   }
 
-  const { server, toolCount } = buildMcpServer(deps)
+  const { server, toolCount } = buildMcpServer({ ...deps, inboxDedupe: inboxDedupeOf(svc) })
   // TASK-681: catch missed migrations to instrumented facade — count must be
   // non-zero, otherwise registration silently bypassed instrumentation.
   console.error(`[choda-deck] registered ${toolCount} MCP tools`)

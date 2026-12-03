@@ -313,6 +313,11 @@ export class SqliteTaskService
     this.db.close()
   }
 
+  // TASK-3636 — the provider knowledge search uses, shared with inbox_add's similarity.
+  getEmbeddingProvider(): Promise<EmbeddingProvider> {
+    return this.embeddingProviderPromise
+  }
+
   async backup(absolutePath: string): Promise<void> {
     const escaped = absolutePath.replace(/'/g, "''")
     this.db.exec(`VACUUM INTO '${escaped}'`)
