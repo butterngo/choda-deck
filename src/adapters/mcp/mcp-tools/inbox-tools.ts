@@ -6,8 +6,13 @@ import type { InboxOperations } from '../../../core/domain/interfaces/inbox-repo
 import type { ConversationOperations } from '../../../core/domain/interfaces/conversation-repository.interface'
 import type { InboxLifecycleOperations } from '../../../core/domain/interfaces/inbox-lifecycle.interface'
 import type { TaskOperations } from '../../../core/domain/interfaces/task-repository.interface'
+import type { InboxStatus } from '../../../core/domain/task-types'
 import { callerMemberOrNull } from '../caller-identity'
-import { addInboxWithDedupe } from '../../../core/domain/similarity/inbox-dedupe'
+import {
+  addInboxWithDedupe,
+  OPEN_INBOX_STATUSES
+} from '../../../core/domain/similarity/inbox-dedupe'
+import { clusterInboxItems } from '../../../core/domain/similarity/inbox-clusters'
 import type { EmbeddingCache } from '../../../core/domain/similarity/text-similarity'
 
 export type InboxToolsDeps = InboxOperations &
@@ -90,27 +95,51 @@ export const register = (
     }
   )
 
+  const listSchema = {
+    projectId: z
+      .string()
+      .optional()
+      .describe("Project ID. Use 'global' for items without a project."),
+    status: z
+      .enum(['raw', 'researching', 'ready', 'converted', 'archived'])
+      .optional()
+      .describe('Filter by status')
+  }
+  // TASK-3637 — groupBy is offered on the local (stdio, SQLite) server only, the
+  // same place inbox_add gets its similarity; the remote schema is unchanged.
+  const groupBySchema = {
+    groupBy: z
+      .enum(['cluster'])
+      .optional()
+      .describe(
+        "'cluster': return { clusters: [{ leaderId, members }] } instead of a list. Open " +
+          'items (raw/researching/ready, or only `status` when given) in created_at order; ' +
+          'an item joins the cluster of its project whose leader has the same ' +
+          'whitespace-normalized content (exact match, no embedding similarity), ' +
+          'otherwise it leads a new cluster. Members oldest first, leader first.'
+      )
+  }
+
   server.registerTool(
     'inbox_list',
     {
-      description: 'List inbox items, filter by project and status',
-      inputSchema: {
-        projectId: z
-          .string()
-          .optional()
-          .describe("Project ID. Use 'global' for items without a project."),
-        status: z
-          .enum(['raw', 'researching', 'ready', 'converted', 'archived'])
-          .optional()
-          .describe('Filter by status')
-      }
+      description: dedupe
+        ? "List inbox items, filter by project and status; groupBy 'cluster' groups open items into leader clusters"
+        : 'List inbox items, filter by project and status',
+      inputSchema: dedupe ? { ...listSchema, ...groupBySchema } : listSchema
     },
-    async ({ projectId, status }) => {
+    async (args: { projectId?: string; status?: InboxStatus; groupBy?: 'cluster' }) => {
+      const { projectId, status, groupBy } = args
       const filter: Parameters<typeof svc.findInbox>[0] = {}
       if (projectId === 'global') filter.projectId = null
       else if (projectId) filter.projectId = projectId
-      if (status) filter.status = status
-      return textResponse(await svc.findInbox(filter))
+      if (!dedupe || groupBy !== 'cluster') {
+        if (status) filter.status = status
+        return textResponse(await svc.findInbox(filter))
+      }
+      const statuses = status ? [status] : OPEN_INBOX_STATUSES
+      const lists = await Promise.all(statuses.map((s) => svc.findInbox({ ...filter, status: s })))
+      return textResponse({ clusters: await clusterInboxItems(lists.flat()) })
     }
   )
 
