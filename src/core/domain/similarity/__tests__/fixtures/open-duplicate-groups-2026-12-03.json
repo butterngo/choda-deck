@@ -1,0 +1,258 @@
+{
+  "capturedAt": "2026-12-03",
+  "source": "choda-tasks inbox_list, open statuses (raw; researching and ready were empty), every exact-duplicate group by whitespace-normalized content. Real ids, projects and other fields stripped; ids are synthetic.",
+  "groups": [
+    {
+      "members": [
+        {
+          "id": "FIX-01-a",
+          "createdAt": "2026-12-02T14:36:44.137Z",
+          "content": "[monitor:choda-deck-companion] 🟡 run TASK-3591 waiting on you since 21:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode d06e19c5-7560-40d1-9ae8-eda00988f443@2026-12-02T14:16:18.853Z"
+        },
+        {
+          "id": "FIX-01-b",
+          "createdAt": "2026-12-02T14:37:11.062Z",
+          "content": "[monitor:choda-deck-companion] 🟡 run TASK-3591 waiting on you since 21:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode d06e19c5-7560-40d1-9ae8-eda00988f443@2026-12-02T14:16:18.853Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-02-a",
+          "createdAt": "2026-11-28T04:08:42.642Z",
+          "content": "[monitor:harness-main] 🟡 run TASK-3490 waiting on you since 10:48\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 090756db-3427-4335-8f70-136453bbc5a3@2026-11-28T03:48:17.858Z"
+        },
+        {
+          "id": "FIX-02-b",
+          "createdAt": "2026-11-28T04:08:56.375Z",
+          "content": "[monitor:harness-main] 🟡 run TASK-3490 waiting on you since 10:48\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 090756db-3427-4335-8f70-136453bbc5a3@2026-11-28T03:48:17.858Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-03-a",
+          "createdAt": "2026-11-20T04:31:26.459Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3405 waiting on you since 11:11\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 5351afc2-c789-4e72-ad8d-3b3bef204230@2026-11-20T04:11:13.485Z"
+        },
+        {
+          "id": "FIX-03-b",
+          "createdAt": "2026-11-20T04:32:11.928Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3405 waiting on you since 11:11\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 5351afc2-c789-4e72-ad8d-3b3bef204230@2026-11-20T04:11:13.485Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-04-a",
+          "createdAt": "2026-11-19T15:04:41.726Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3393 waiting on you since 21:44\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 21fee954-fbaa-4896-959a-c14d11d4ed74@2026-11-19T14:44:17.455Z"
+        },
+        {
+          "id": "FIX-04-b",
+          "createdAt": "2026-11-19T15:04:44.482Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3393 waiting on you since 21:44\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 21fee954-fbaa-4896-959a-c14d11d4ed74@2026-11-19T14:44:17.455Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-05-a",
+          "createdAt": "2026-11-18T19:41:39.706Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 19:57\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T12:57:44.347Z"
+        },
+        {
+          "id": "FIX-05-b",
+          "createdAt": "2026-11-18T19:41:42.967Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 19:57\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T12:57:44.347Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-06-a",
+          "createdAt": "2026-11-18T12:48:50.251Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 19:28\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T12:28:38.169Z"
+        },
+        {
+          "id": "FIX-06-b",
+          "createdAt": "2026-11-18T12:48:54.432Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 19:28\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T12:28:38.169Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-07-a",
+          "createdAt": "2026-11-18T09:58:49.653Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 16:38\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T09:38:36.648Z"
+        },
+        {
+          "id": "FIX-07-b",
+          "createdAt": "2026-11-18T09:58:55.069Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 16:38\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T09:38:36.648Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-08-a",
+          "createdAt": "2026-11-18T09:22:55.136Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 15:33\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T08:33:41.864Z"
+        },
+        {
+          "id": "FIX-08-b",
+          "createdAt": "2026-11-18T09:22:57.643Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 15:33\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T08:33:41.864Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-09-a",
+          "createdAt": "2026-11-18T06:35:42.670Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 13:15\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T06:15:01.744Z"
+        },
+        {
+          "id": "FIX-09-b",
+          "createdAt": "2026-11-18T06:35:43.412Z",
+          "content": "[monitor:ba-nghiep-main] 🟡 run TASK-3384 waiting on you since 13:15\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 0d50090a-90e8-4e95-8b21-dba38b81efa6@2026-11-18T06:15:01.744Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-10-a",
+          "createdAt": "2026-11-11T08:40:35.206Z",
+          "content": "[monitor:BE] 🟡 run TASK-3068 waiting on you since 15:20\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode e4b1c534-177f-476c-81dc-c6627e6c10c8@2026-11-11T08:20:27.296Z"
+        },
+        {
+          "id": "FIX-10-b",
+          "createdAt": "2026-11-11T08:40:41.826Z",
+          "content": "[monitor:BE] 🟡 run TASK-3068 waiting on you since 15:20\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode e4b1c534-177f-476c-81dc-c6627e6c10c8@2026-11-11T08:20:27.296Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-11-a",
+          "createdAt": "2026-11-10T05:07:38.279Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3196 waiting on you since 11:47\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-10T04:47:25.506Z"
+        },
+        {
+          "id": "FIX-11-b",
+          "createdAt": "2026-11-10T05:07:50.576Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3196 waiting on you since 11:47\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-10T04:47:25.506Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-12-a",
+          "createdAt": "2026-11-09T12:22:07.552Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3184 waiting on you since 19:01\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-09T12:01:38.296Z"
+        },
+        {
+          "id": "FIX-12-b",
+          "createdAt": "2026-11-09T12:22:14.783Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3184 waiting on you since 19:01\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-09T12:01:38.296Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-13-a",
+          "createdAt": "2026-11-09T11:40:07.448Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3184 waiting on you since 18:19\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-09T11:19:43.080Z"
+        },
+        {
+          "id": "FIX-13-b",
+          "createdAt": "2026-11-09T11:40:14.459Z",
+          "content": "[monitor:juvenis-maxime-v1] 🟡 run TASK-3184 waiting on you since 18:19\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 889ef02a-7fc1-40b3-b465-94ae96ccebc0@2026-11-09T11:19:43.080Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-14-a",
+          "createdAt": "2026-11-03T01:00:54.602Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 07:40\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 23a53c24-1476-4c77-99a1-ed4932e0cfe5@2026-11-03T00:40:24.167Z"
+        },
+        {
+          "id": "FIX-14-b",
+          "createdAt": "2026-11-03T01:01:05.749Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 07:40\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 23a53c24-1476-4c77-99a1-ed4932e0cfe5@2026-11-03T00:40:24.167Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-15-a",
+          "createdAt": "2026-11-02T05:31:29.706Z",
+          "content": "[monitor:mavue-studio-main] 🟡 run TASK-2933 waiting on you since 11:10\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 84acff79-e208-40a8-a2d2-847807d68f20@2026-11-02T04:10:23.389Z"
+        },
+        {
+          "id": "FIX-15-b",
+          "createdAt": "2026-11-02T05:31:31.966Z",
+          "content": "[monitor:mavue-studio-main] 🟡 run TASK-2933 waiting on you since 11:10\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode 84acff79-e208-40a8-a2d2-847807d68f20@2026-11-02T04:10:23.389Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-16-a",
+          "createdAt": "2026-10-31T15:37:22.622Z",
+          "content": "[monitor:bpa-engine] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
+        },
+        {
+          "id": "FIX-16-b",
+          "createdAt": "2026-10-31T15:37:25.023Z",
+          "content": "[monitor:bpa-engine] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-17-a",
+          "createdAt": "2026-10-31T12:32:17.472Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 19:11\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T12:11:23.611Z"
+        },
+        {
+          "id": "FIX-17-b",
+          "createdAt": "2026-10-31T12:32:23.459Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 19:11\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T12:11:23.611Z"
+        }
+      ]
+    },
+    {
+      "members": [
+        {
+          "id": "FIX-18-a",
+          "createdAt": "2026-10-31T11:25:12.146Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 18:05\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T11:05:04.030Z"
+        },
+        {
+          "id": "FIX-18-b",
+          "createdAt": "2026-10-31T11:25:22.839Z",
+          "content": "[monitor:customer-service] 🟡 run TASK-2909 waiting on you since 18:05\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T11:05:04.030Z"
+        }
+      ]
+    }
+  ]
+}
