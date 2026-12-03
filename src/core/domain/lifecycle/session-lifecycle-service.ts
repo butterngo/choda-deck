@@ -24,6 +24,8 @@ import { findAcItems } from './ac-check'
 
 export type RecallMemoriesFn = (input: MemoryRecallInput) => AgentMemory[]
 const RELEVANT_GOTCHAS_LIMIT = 5
+// TASK-3255 — a project scope held 141 memories and session_start returned all of them.
+export const SESSION_START_RECALL_LIMIT = 10
 import { now } from '../repositories/shared'
 import {
   ConversationNotFoundError,
@@ -52,6 +54,7 @@ export class SessionLifecycleService implements SessionLifecycleOperations {
     const tx = this.db.transaction((): StartSessionResult => {
       const existingActiveSessions = this.sessions.findByProject(input.projectId, 'active')
 
+      let recallQuery: string | undefined
       if (input.taskId) {
         const task = this.tasks.get(input.taskId)
         if (!task) throw new TaskNotFoundError(input.taskId)
@@ -62,6 +65,8 @@ export class SessionLifecycleService implements SessionLifecycleOperations {
             'cannot start a session on a DONE task — reopen it first'
           )
         }
+        recallQuery = `${task.title}
+${task.body ?? ''}`
         const lockingSession = existingActiveSessions.find((s) => s.taskId === input.taskId)
         if (lockingSession) throw new TaskLockedBySessionError(input.taskId, lockingSession.id)
       }
@@ -84,7 +89,9 @@ export class SessionLifecycleService implements SessionLifecycleOperations {
       const recalledMemories = this.recallMemoriesFn({
         taskId: input.taskId,
         workspaceId: input.workspaceId,
-        projectId: input.projectId
+        projectId: input.projectId,
+        query: recallQuery,
+        limit: SESSION_START_RECALL_LIMIT
       })
 
       const relevantGotchas = input.taskId

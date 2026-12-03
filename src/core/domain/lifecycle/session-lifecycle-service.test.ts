@@ -3,7 +3,11 @@ import * as fs from 'fs'
 import * as path from 'path'
 import Database from 'better-sqlite3'
 import { SqliteTaskService } from '../sqlite-task-service'
-import { draftGotchaFromDecision, fileRefSlug } from './session-lifecycle-service'
+import {
+  draftGotchaFromDecision,
+  fileRefSlug,
+  SESSION_START_RECALL_LIMIT
+} from './session-lifecycle-service'
 import {
   SessionNotFoundError,
   SessionStatusError,
@@ -88,8 +92,8 @@ describe('startSession auto-recall (Phase 3 — ADR-023)', () => {
     expect(r.recalledMemories[0].content).toBe('remember: option A beat option B')
   })
 
-  it('merges across task/workspace/project scopes ranked by importance', async () => {
-    const task = await svc.createTask({ projectId: 'proj-s', title: 'cross-scope task' })
+  it('merges across task/workspace/project scopes ranked by importance when nothing matches the task text', async () => {
+    const task = await svc.createTask({ projectId: 'proj-s', title: 'unrelated wording' })
     const mTask = await svc.writeMemory({
       scopeType: 'task',
       scopeId: task.id,
@@ -131,20 +135,123 @@ describe('startSession auto-recall (Phase 3 — ADR-023)', () => {
     expect(r.recalledMemories).toEqual([])
   })
 
-  it('bumps recallCount on returned memories', async () => {
-    const task = await svc.createTask({ projectId: 'proj-s', title: 'recall-stat task' })
-    const written = await svc.writeMemory({
-      scopeType: 'task',
-      scopeId: task.id,
-      memoryType: 'episodic',
-      content: 'will be recalled',
+  it('caps recall at 10 on a scope of 141 memories (TASK-3255)', async () => {
+    const task = await svc.createTask({ projectId: 'proj-s', title: 'cap check' })
+    for (let i = 0; i < 141; i++) {
+      await svc.writeMemory({
+        scopeType: 'project',
+        scopeId: 'proj-s',
+        memoryType: 'episodic',
+        content: `memory number ${i}`,
+        importance: 50 + (i % 20)
+      })
+    }
+    const r = await svc.startSession({ projectId: 'proj-s', taskId: task.id })
+    expect(r.recalledMemories).toHaveLength(SESSION_START_RECALL_LIMIT)
+    expect(SESSION_START_RECALL_LIMIT).toBe(10)
+  })
+
+  it('ranks memories by relevance to the bound task text (TASK-3255)', async () => {
+    const task = await svc.createTask({
+      projectId: 'proj-s',
+      title: 'Fix the FTS5 trigger in the sqlite migration'
+    })
+    for (let i = 0; i < 12; i++) {
+      await svc.writeMemory({
+        scopeType: 'project',
+        scopeId: 'proj-s',
+        memoryType: 'episodic',
+        content: `telegram reply style ${i}`,
+        importance: 90
+      })
+    }
+    const relevant = await svc.writeMemory({
+      scopeType: 'project',
+      scopeId: 'proj-s',
+      memoryType: 'procedural',
+      content: 'An FTS5 trigger must delete before insert in a sqlite migration',
       importance: 50
     })
-    expect(written.recallCount).toBe(0)
+    const r = await svc.startSession({ projectId: 'proj-s', taskId: task.id })
+    expect(r.recalledMemories[0].id).toBe(relevant.id)
+  })
 
-    await svc.startSession({ projectId: 'proj-s', taskId: task.id })
-    const recalled = await svc.recallMemories({ taskId: task.id })
-    expect(recalled[0].recallCount).toBeGreaterThanOrEqual(1)
+  it('leaves every recall_count unchanged after 5 memory_recall calls and 1 session_start (TASK-3255)', async () => {
+    const task = await svc.createTask({ projectId: 'proj-s', title: 'recall-stat task' })
+    const written = [
+      await svc.writeMemory({
+        scopeType: 'task',
+        scopeId: task.id,
+        memoryType: 'episodic',
+        content: 'will be recalled',
+        importance: 50
+      }),
+      await svc.writeMemory({
+        scopeType: 'project',
+        scopeId: 'proj-s',
+        memoryType: 'procedural',
+        content: 'recall-stat convention',
+        importance: 70
+      })
+    ]
+    for (let i = 0; i < 5; i++) {
+      await svc.recallMemories({ taskId: task.id, projectId: 'proj-s', query: 'recall' })
+    }
+    const r = await svc.startSession({ projectId: 'proj-s', taskId: task.id })
+    expect(r.recalledMemories).toHaveLength(2)
+
+    const after = await svc.recallMemories({ taskId: task.id, projectId: 'proj-s' })
+    expect(after.map((m) => m.recallCount)).toEqual([0, 0])
+    expect(after.map((m) => m.lastRecalledAt)).toEqual([null, null])
+    expect(after.map((m) => m.id).sort()).toEqual(written.map((m) => m.id).sort())
+  })
+})
+
+describe('memory_recall ranking (TASK-3255)', () => {
+  it('ranks M1 (importance 50, shares terms with the query) above M2 (importance 90, shares none)', async () => {
+    const body =
+      'memory_recall ranks by relevance to the current task: BM25 over agent memories through an FTS5 table'
+    const m1 = await svc.writeMemory({
+      scopeType: 'project',
+      scopeId: 'proj-s',
+      memoryType: 'procedural',
+      content: 'The FTS5 table ranks agent memories with BM25',
+      importance: 50
+    })
+    const m2 = await svc.writeMemory({
+      scopeType: 'project',
+      scopeId: 'proj-s',
+      memoryType: 'procedural',
+      content: 'Prefer short Vietnamese answers on the phone',
+      importance: 90
+    })
+    const out = await svc.recallMemories({ projectId: 'proj-s', query: body })
+    expect(out.map((m) => m.id)).toEqual([m1.id, m2.id])
+  })
+
+  it('applies the tag filter before the limit across merged scopes', async () => {
+    for (let i = 0; i < 5; i++) {
+      await svc.writeMemory({
+        scopeType: 'project',
+        scopeId: 'proj-s',
+        memoryType: 'episodic',
+        content: `untagged ${i}`,
+        importance: 95
+      })
+    }
+    for (let i = 0; i < 6; i++) {
+      await svc.writeMemory({
+        scopeType: 'project',
+        scopeId: 'proj-s',
+        memoryType: 'episodic',
+        content: `tagged ${i}`,
+        tags: ['x'],
+        importance: 40
+      })
+    }
+    const out = await svc.recallMemories({ projectId: 'proj-s', tags: ['x'], limit: 5 })
+    expect(out).toHaveLength(5)
+    expect(out.every((m) => m.tags.includes('x'))).toBe(true)
   })
 })
 
