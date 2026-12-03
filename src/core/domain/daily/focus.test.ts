@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { SqliteTaskService } from '../sqlite-task-service'
-import { resolveFocus } from './focus'
+import { focusBoard, resolveFocus } from './focus'
+import { buildDependencyRank } from './dependency-rank'
 import { register } from '../../../adapters/mcp/mcp-tools/focus-board'
 import type { InstrumentedServer } from '../../../adapters/mcp/instrumented-server'
 
@@ -195,6 +196,152 @@ describe('resolveFocus', () => {
       resumePoint: 'second stop',
       looseEnds: ['x']
     })
+  })
+})
+
+describe('TASK-3257 — ranking inside a tier', () => {
+  async function ready(id: string, extra: Record<string, unknown> = {}): Promise<void> {
+    await svc.createTask({ id, projectId: 'p', title: id, status: 'READY', ...extra })
+  }
+
+  it('AC-1/AC-2: X unblocks 3 and outranks Y with the lower id; why says so', async () => {
+    await ready('TASK-1') // Y — lower id, unblocks nothing
+    await ready('TASK-2') // X
+    for (const id of ['TASK-3', 'TASK-4', 'TASK-5']) {
+      await svc.createTask({ id, projectId: 'p', title: id, status: 'TODO', blockedBy: ['TASK-2'] })
+    }
+
+    const f = await resolveFocus(svc, 'p', NOW)
+    expect(f.tier).toBe('ready')
+    expect(f.focus?.id).toBe('TASK-2')
+    expect(f.also[0].id).toBe('TASK-1')
+    expect(f.focus?.why).toContain('unblocks 3')
+    expect(f.also[0].why).not.toContain('unblocks')
+  })
+
+  it('AC-3: the only pinned task with an open blocker skips the pinned tier and is listed in blocked', async () => {
+    await svc.createTask({ id: 'TASK-1', projectId: 'p', title: 'blocker', status: 'TODO' })
+    await svc.createTask({
+      id: 'TASK-2',
+      projectId: 'p',
+      title: 'pinned',
+      status: 'READY',
+      blockedBy: ['TASK-1']
+    })
+    await svc.updateTask('TASK-2', { pinned: true })
+    await ready('TASK-3')
+
+    const f = await resolveFocus(svc, 'p', NOW)
+    expect(f.tier === 'pinned' && f.focus?.id === 'TASK-2').toBe(false)
+    expect(f.tier).toBe('ready')
+    expect(f.focus?.id).toBe('TASK-3')
+    expect(f.blocked).toEqual([{ id: 'TASK-2', title: 'pinned', blockedBy: ['TASK-1'] }])
+  })
+
+  it('an overdue task with an open blocker also skips its tier', async () => {
+    await svc.createTask({ id: 'TASK-1', projectId: 'p', title: 'blocker', status: 'TODO' })
+    await svc.createTask({
+      id: 'TASK-2',
+      projectId: 'p',
+      title: 'late',
+      status: 'TODO',
+      dueDate: '2026-10-01',
+      blockedBy: ['TASK-1']
+    })
+
+    const f = await resolveFocus(svc, 'p', NOW)
+    expect(f.tier).toBe('cold')
+    expect(f.blocked.map((b) => b.id)).toEqual(['TASK-2'])
+  })
+
+  it.each([1, 50])(
+    'AC-4: focusBoard with %i candidates loads the edges once and never calls getTask',
+    async (n) => {
+      await svc.ensureProject('q', 'Q', tmp)
+      await svc.createTask({ id: 'TASK-9000', projectId: 'q', title: 'x', status: 'TODO' })
+      for (let i = 1; i <= n; i++) {
+        await ready(`TASK-${i}`, { blockedBy: i % 2 === 0 ? ['TASK-9000'] : [] })
+      }
+      const load = vi.spyOn(svc, 'loadOpenDependencyEdges')
+      const get = vi.spyOn(svc, 'getTask')
+
+      const board = await focusBoard(svc, NOW)
+      expect(board.find((e) => e.projectId === 'p')?.tier).toBe('ready')
+      expect(load).toHaveBeenCalledTimes(1)
+      expect(get).toHaveBeenCalledTimes(0)
+    }
+  )
+
+  it('AC-5: with equal priority, chain and unblock count, the earlier due date ranks first', async () => {
+    await ready('TASK-1', { dueDate: '2026-12-20' })
+    await ready('TASK-2', { dueDate: '2026-12-10' })
+    await ready('TASK-3')
+
+    const f = await resolveFocus(svc, 'p', NOW)
+    expect([f.focus?.id, ...f.also.map((a) => a.id)]).toEqual(['TASK-2', 'TASK-1', 'TASK-3'])
+  })
+
+  it('chain length outranks unblock count', async () => {
+    // TASK-1 unblocks 2 side by side (chain 1); TASK-2 unblocks a line of 2 (chain 2).
+    await ready('TASK-1')
+    await ready('TASK-2')
+    await svc.createTask({
+      id: 'TASK-3',
+      projectId: 'p',
+      title: 'a',
+      status: 'TODO',
+      blockedBy: ['TASK-1']
+    })
+    await svc.createTask({
+      id: 'TASK-4',
+      projectId: 'p',
+      title: 'b',
+      status: 'TODO',
+      blockedBy: ['TASK-1']
+    })
+    await svc.createTask({
+      id: 'TASK-5',
+      projectId: 'p',
+      title: 'c',
+      status: 'TODO',
+      blockedBy: ['TASK-2']
+    })
+    await svc.createTask({
+      id: 'TASK-6',
+      projectId: 'p',
+      title: 'd',
+      status: 'TODO',
+      blockedBy: ['TASK-5']
+    })
+
+    const f = await resolveFocus(svc, 'p', NOW)
+    expect(f.focus?.id).toBe('TASK-2')
+    expect(f.focus?.why).toBe('unblocks 2 tasks, chain 2')
+    expect(f.also[0].why).toBe('unblocks 2 tasks, chain 1')
+  })
+
+  it('AC-6: an A<->B blocker cycle imported by sync builds the board, and A and B get chain 0', async () => {
+    await ready('TASK-1')
+    await svc.createTask({ id: 'TASK-2', projectId: 'p', title: 'A', status: 'TODO' })
+    await svc.createTask({ id: 'TASK-3', projectId: 'p', title: 'B', status: 'TODO' })
+    // The TASK-3254 guard rejects this through the service; sync writes rows directly.
+    const db = (svc as unknown as { db: { prepare(sql: string): { run(...a: string[]): void } } })
+      .db
+    const insert = db.prepare(
+      "INSERT INTO relationships (from_id, to_id, type) VALUES (?, ?, 'DEPENDS_ON')"
+    )
+    insert.run('TASK-2', 'TASK-3')
+    insert.run('TASK-3', 'TASK-2')
+    insert.run('TASK-2', 'TASK-1')
+
+    const board = await focusBoard(svc, NOW)
+    expect(board.find((e) => e.projectId === 'p')?.focus?.id).toBe('TASK-1')
+
+    const rank = buildDependencyRank(await svc.loadOpenDependencyEdges())
+    expect([...rank.cycleMembers].sort()).toEqual(['TASK-2', 'TASK-3'])
+    expect(rank.chain('TASK-2')).toBe(0)
+    expect(rank.chain('TASK-3')).toBe(0)
+    expect(rank.chain('TASK-1')).toBe(1)
   })
 })
 

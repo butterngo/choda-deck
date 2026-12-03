@@ -4,6 +4,7 @@ import type {
   UpdateTaskInput,
   TaskFilter,
   TaskDependency,
+  OpenDependencyEdge,
   TaskStatusChange
 } from '../task-types'
 
@@ -19,6 +20,8 @@ export interface TaskOperations {
   addDependency(sourceId: string, targetId: string): Promise<void>
   removeDependency(sourceId: string, targetId: string): Promise<void>
   getDependencies(taskId: string): Promise<TaskDependency[]>
+  /** TASK-3257 — every DEPENDS_ON edge whose waiting task is open, with the blocker's status. */
+  loadOpenDependencyEdges(): Promise<OpenDependencyEdge[]>
   /** TASK-2670 — status changes with fromIso ≤ at < toIso, oldest first. SQLite only. */
   listStatusChanges(fromIso: string, toIso: string): Promise<TaskStatusChange[]>
 }

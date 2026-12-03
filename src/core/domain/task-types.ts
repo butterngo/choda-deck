@@ -94,6 +94,17 @@ export interface TaskDependency {
   targetId: string
 }
 
+/**
+ * TASK-3257 — one DEPENDS_ON edge whose waiting task is open (TODO, READY,
+ * IN-PROGRESS): `taskId` is blocked by `blockerId`. `blockerStatus` is null when
+ * the blocker row does not exist. The blocker may sit in any project.
+ */
+export interface OpenDependencyEdge {
+  taskId: string
+  blockerId: string
+  blockerStatus: TaskStatus | null
+}
+
 /** TASK-2670 — one row of task_status_changes: a status that actually changed. */
 export interface TaskStatusChange {
   id: number
