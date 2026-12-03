@@ -5,13 +5,13 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/core/domain/knowledge-service.ts
-    commitSha: d3806bcf964ad66ccf58b55adabbdfb9ec479a44
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/core/domain/knowledge-git.ts
-    commitSha: d3806bcf964ad66ccf58b55adabbdfb9ec479a44
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/core/domain/knowledge-types.ts
-    commitSha: d3806bcf964ad66ccf58b55adabbdfb9ec479a44
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-11-22
-lastVerifiedAt: 2026-11-22
+lastVerifiedAt: 2026-11-30
 affectedFeatureId: feature-knowledge-layer
 ---
 

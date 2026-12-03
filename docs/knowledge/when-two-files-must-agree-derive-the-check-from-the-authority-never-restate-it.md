@@ -5,11 +5,11 @@ projectId: choda-deck
 scope: project
 refs:
   - path: scripts/dockerfile-build-scripts.test.ts
-    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: scripts/lib/test-files.mjs
-    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-09-16
-lastVerifiedAt: 2026-11-16
+lastVerifiedAt: 2026-11-30
 ---
 
 **Trigger:** a rule has to hold across two files that cannot import each other — a

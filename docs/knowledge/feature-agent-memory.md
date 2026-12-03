@@ -5,13 +5,13 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/core/domain/repositories/agent-memory-repository.ts
-    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/adapters/mcp/mcp-tools/memory-recall.ts
-    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/adapters/mcp/mcp-tools/memory-promote-to-knowledge.ts
-    commitSha: 5eb9f191f52a7b2e291b0a1e022a6de9c7476ca1
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-06-04
-lastVerifiedAt: 2026-11-16
+lastVerifiedAt: 2026-11-30
 anchorTaskId: TASK-790
 realizesTasks: ["TASK-790","TASK-827","TASK-846","TASK-642"]
 inWorkspaces: ["main"]
