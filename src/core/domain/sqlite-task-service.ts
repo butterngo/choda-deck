@@ -91,6 +91,7 @@ import type {
   UpdateTaskInput,
   TaskFilter,
   TaskDependency,
+  OpenDependencyEdge,
   TaskStatusChange,
   Document,
   DocumentType,
@@ -420,6 +421,9 @@ export class SqliteTaskService
   }
   async getDependencies(taskId: string): Promise<TaskDependency[]> {
     return this.tasks.getDependencies(taskId)
+  }
+  async loadOpenDependencyEdges(): Promise<OpenDependencyEdge[]> {
+    return this.tasks.loadOpenDependencyEdges()
   }
 
   // ── Document operations ────────────────────────────────────────────────────

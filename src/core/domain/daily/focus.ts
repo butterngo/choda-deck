@@ -4,6 +4,7 @@ import type { SessionOperations } from '../interfaces/session-repository.interfa
 import type { ProjectOperations } from '../interfaces/project-repository.interface'
 import type { WorkspaceOperations } from '../interfaces/workspace-repository.interface'
 import { planDate } from './plan-date'
+import { buildDependencyRank, byNumericId, type DependencyRank } from './dependency-rank'
 
 // TASK-2686 — the /choda-task-focus tiers in code, so the companion's Today
 // screen (TASK-2669) can show every project's focus at once and the skill can
@@ -16,6 +17,11 @@ import { planDate } from './plan-date'
 //
 // Tier order, first hit wins (skill §2 note — overdue outranks READY):
 //   session → in-progress → pinned → overdue → ready → due-soon → cold
+//
+// TASK-3257 — inside a tier, tasks rank by priority, then chain length desc,
+// then transitive unblock count desc, then due date asc (null last), then id
+// (see dependency-rank.ts). A pinned or overdue task with an open blocker skips
+// its tier and is listed in `blocked` instead (decision Q0, Butter 2026-12-03).
 
 export type FocusTier =
   | 'session'
@@ -34,19 +40,23 @@ export interface FocusTask {
   dueDate: string | null
   /** Blockers that are not IMPLEMENTED, DONE or CANCELLED. */
   blockedBy: string[]
+  /** Why it ranks where it does, e.g. "unblocks 3 tasks, chain 2". */
+  why: string
 }
 
 export interface FocusEntry {
   projectId: string
   tier: FocusTier
   focus: FocusTask | null
-  also: { id: string; title: string; priority: TaskPriority | null }[]
+  also: { id: string; title: string; priority: TaskPriority | null; why: string }[]
   awaitingClose: { id: string; title: string }[]
+  /** Pinned or overdue tasks that skipped their tier because a blocker is still open. */
+  blocked: { id: string; title: string; blockedBy: string[] }[]
   resume: { sessionId: string; resumePoint: string; looseEnds: string[] } | null
   workspace: { id: string; cwd: string } | null
 }
 
-export type FocusDeps = Pick<TaskOperations, 'findTasks' | 'getTask'> &
+export type FocusDeps = Pick<TaskOperations, 'findTasks' | 'loadOpenDependencyEdges'> &
   Pick<SessionOperations, 'findSessions'> &
   Pick<ProjectOperations, 'listProjects'> &
   Pick<WorkspaceOperations, 'findWorkspaces'>
@@ -58,11 +68,41 @@ const SATISFIED = new Set<Task['status']>(['IMPLEMENTED', 'DONE', 'CANCELLED'])
 const OPEN = new Set<Task['status']>(['TODO', 'READY', 'IN-PROGRESS'])
 const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 }
 
+function priorityRank(t: Task): number {
+  return t.priority ? PRIORITY_RANK[t.priority] : 4
+}
+
 function byPriorityThenId(a: Task, b: Task): number {
-  const pa = a.priority ? PRIORITY_RANK[a.priority] : 4
-  const pb = b.priority ? PRIORITY_RANK[b.priority] : 4
-  if (pa !== pb) return pa - pb
-  return a.id.localeCompare(b.id, 'en', { numeric: true })
+  return priorityRank(a) - priorityRank(b) || byNumericId(a.id, b.id)
+}
+
+/** Priority, chain length desc, unblock count desc, due date asc (null last), id. */
+function byRank(rank: DependencyRank): (a: Task, b: Task) => number {
+  return (a, b) =>
+    priorityRank(a) - priorityRank(b) ||
+    rank.chain(b.id) - rank.chain(a.id) ||
+    rank.unblocks(b.id) - rank.unblocks(a.id) ||
+    byDueDate(a.dueDate, b.dueDate) ||
+    byNumericId(a.id, b.id)
+}
+
+function byDueDate(a: string | null, b: string | null): number {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return a < b ? -1 : 1
+}
+
+function whyOf(rank: DependencyRank, t: Task): string {
+  const parts: string[] = []
+  const n = rank.unblocks(t.id)
+  if (n > 0) parts.push(`unblocks ${n} task${n === 1 ? '' : 's'}`)
+  const chain = rank.chain(t.id)
+  if (chain > 0) parts.push(`chain ${chain}`)
+  if (rank.cycleMembers.has(t.id)) parts.push('on a blocker cycle')
+  if (t.dueDate) parts.push(`due ${t.dueDate}`)
+  if (parts.length === 0) parts.push(`${t.priority ?? 'no'} priority`)
+  return parts.join(', ')
 }
 
 function addDays(date: string, days: number): string {
@@ -77,22 +117,26 @@ export async function resolveFocus(
   projectId: string,
   nowMs: number = Date.now()
 ): Promise<FocusEntry> {
+  return resolveWithRank(deps, projectId, nowMs, await loadRank(deps))
+}
+
+/** One query for the whole board: blockers may sit in any project. */
+async function loadRank(deps: FocusDeps): Promise<DependencyRank> {
+  return buildDependencyRank(await deps.loadOpenDependencyEdges())
+}
+
+async function resolveWithRank(
+  deps: FocusDeps,
+  projectId: string,
+  nowMs: number,
+  rank: DependencyRank
+): Promise<FocusEntry> {
   const today = planDate(nowMs)
   const tasks = await deps.findTasks({ projectId })
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const sessions = await deps.findSessions(projectId)
-
-  // Blockers may sit in another project, so look up whatever this project does not hold.
-  const statusOf = async (id: string): Promise<Task['status'] | null> =>
-    byId.get(id)?.status ?? (await deps.getTask(id))?.status ?? null
-  const openBlockers = async (t: Task): Promise<string[]> => {
-    const out: string[] = []
-    for (const b of t.blockedBy) {
-      const s = await statusOf(b)
-      if (s === null || !SATISFIED.has(s)) out.push(b)
-    }
-    return out
-  }
+  const ranked = byRank(rank)
+  const openBlockers = (t: Task): string[] => rank.openBlockers(t.id)
 
   const childrenOf = new Map<string, Task[]>()
   for (const t of tasks) {
@@ -115,11 +159,15 @@ export async function resolveFocus(
     .map((t) => ({ id: t.id, title: t.title }))
 
   const open = tasks.filter((t) => OPEN.has(t.status))
-  const unblocked = async (list: Task[]): Promise<Task[]> => {
-    const out: Task[] = []
-    for (const t of list) if ((await openBlockers(t)).length === 0) out.push(t)
-    return out
-  }
+  const unblocked = (list: Task[]): Task[] => list.filter((t) => openBlockers(t).length === 0)
+
+  // Decision Q0 — a pinned or overdue task still waiting on a blocker is not workable.
+  const pinned = open.filter((t) => t.pinned)
+  const overdue = open.filter((t) => t.dueDate !== null && t.dueDate < today)
+  const blocked = dedupe([...pinned, ...overdue])
+    .filter((t) => openBlockers(t).length > 0)
+    .sort(ranked)
+    .map((t) => ({ id: t.id, title: t.title, blockedBy: openBlockers(t) }))
 
   // Tier 1 — the newest active session bound to a task of this project.
   const active = sessions
@@ -128,39 +176,26 @@ export async function resolveFocus(
   const sessionTasks = active.map((s) => byId.get(s.taskId!)!)
 
   const dueSoonLimit = addDays(today, DUE_SOON_DAYS)
-  const candidates: [FocusTier, () => Promise<Task[]>][] = [
-    ['session', async () => dedupe(sessionTasks)],
-    [
-      'in-progress',
-      async () => open.filter((t) => t.status === 'IN-PROGRESS').sort(byPriorityThenId)
-    ],
-    ['pinned', async () => open.filter((t) => t.pinned).sort(byPriorityThenId)],
-    [
-      'overdue',
-      async () => open.filter((t) => t.dueDate !== null && t.dueDate < today).sort(byPriorityThenId)
-    ],
+  const candidates: [FocusTier, () => Task[]][] = [
+    ['session', () => dedupe(sessionTasks)],
+    ['in-progress', () => open.filter((t) => t.status === 'IN-PROGRESS').sort(ranked)],
+    ['pinned', () => unblocked(pinned).sort(ranked)],
+    ['overdue', () => unblocked(overdue).sort(ranked)],
     [
       'ready',
-      async () =>
-        (await unblocked(open.filter((t) => t.status === 'READY' && !isAwaitingClose(t)))).sort(
-          byPriorityThenId
-        )
+      () => unblocked(open.filter((t) => t.status === 'READY' && !isAwaitingClose(t))).sort(ranked)
     ],
     [
       'due-soon',
-      async () =>
-        (
-          await unblocked(
-            open.filter(
-              (t) => t.dueDate !== null && t.dueDate >= today && t.dueDate <= dueSoonLimit
-            )
-          )
-        ).sort(byPriorityThenId)
+      () =>
+        unblocked(
+          open.filter((t) => t.dueDate !== null && t.dueDate >= today && t.dueDate <= dueSoonLimit)
+        ).sort(ranked)
     ]
   ]
 
   for (const [tier, pick] of candidates) {
-    const hits = await pick()
+    const hits = pick()
     if (hits.length === 0) continue
     const [first, ...rest] = hits
     return {
@@ -172,10 +207,17 @@ export async function resolveFocus(
         status: first.status,
         priority: first.priority,
         dueDate: first.dueDate,
-        blockedBy: await openBlockers(first)
+        blockedBy: openBlockers(first),
+        why: whyOf(rank, first)
       },
-      also: rest.map((t) => ({ id: t.id, title: t.title, priority: t.priority })),
+      also: rest.map((t) => ({
+        id: t.id,
+        title: t.title,
+        priority: t.priority,
+        why: whyOf(rank, t)
+      })),
       awaitingClose,
+      blocked,
       resume: resumeOf(sessions, first.id),
       workspace: await workspaceOf(deps, projectId, sessions, first.id)
     }
@@ -187,6 +229,7 @@ export async function resolveFocus(
     focus: null,
     also: [],
     awaitingClose,
+    blocked,
     resume: null,
     workspace: null
   }
@@ -198,8 +241,9 @@ export async function focusBoard(
   nowMs: number = Date.now()
 ): Promise<FocusEntry[]> {
   const projects = await deps.listProjects()
+  const rank = await loadRank(deps)
   const out: FocusEntry[] = []
-  for (const p of projects) out.push(await resolveFocus(deps, p.id, nowMs))
+  for (const p of projects) out.push(await resolveWithRank(deps, p.id, nowMs, rank))
   return out
 }
 

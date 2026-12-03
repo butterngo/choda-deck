@@ -3,6 +3,7 @@ import type {
   Task,
   TaskStatus,
   TaskDependency,
+  OpenDependencyEdge,
   TaskBlocker,
   TaskStatusChange,
   CreateTaskInput,
@@ -393,6 +394,24 @@ export class TaskRepository {
       )
       .all(taskId, taskId) as Array<{ from_id: string; to_id: string }>
     return rows.map((row) => ({ sourceId: row.from_id, targetId: row.to_id }))
+  }
+
+  /** TASK-3257 — the open DEPENDS_ON subgraph in one query, for focus_board ranking. */
+  loadOpenDependencyEdges(): OpenDependencyEdge[] {
+    const rows = this.db
+      .prepare(
+        `SELECT r.from_id, r.to_id, b.status AS blocker_status
+           FROM relationships r
+           JOIN tasks a ON a.id = r.from_id
+           LEFT JOIN tasks b ON b.id = r.to_id
+          WHERE r.type = 'DEPENDS_ON' AND a.status IN ('TODO', 'READY', 'IN-PROGRESS')`
+      )
+      .all() as Array<{ from_id: string; to_id: string; blocker_status: TaskStatus | null }>
+    return rows.map((row) => ({
+      taskId: row.from_id,
+      blockerId: row.to_id,
+      blockerStatus: row.blocker_status
+    }))
   }
 }
 
