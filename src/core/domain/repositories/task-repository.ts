@@ -13,6 +13,13 @@ import { TaskBlockedError } from '../task-types'
 import { now, type Param } from './shared'
 import type { RelationshipRepository } from './relationship-repository'
 import type { CounterRepository } from './counter-repository'
+import { topoSort } from './topo-sort'
+
+/**
+ * TASK-3254 — the two task graphs a cycle guard walks. 'blocker': A → B means A
+ * is blocked by B (a DEPENDS_ON row). 'parent': A → B means B is A's parent.
+ */
+export type CycleEdgeKind = 'blocker' | 'parent'
 
 function rowToTask(row: Record<string, unknown>, blockedBy: string[] = []): Task {
   return {
@@ -53,6 +60,7 @@ export class TaskRepository {
     if (input.blockedBy && input.blockedBy.length > 0) {
       this.validateBlockedBy(id, input.blockedBy)
     }
+    if (input.parentTaskId) this.assertNoCycle(id, input.parentTaskId, 'parent')
 
     if (status === 'DONE') {
       const blockers = this.findBlockers(id, input.parentTaskId || null, input.blockedBy || [])
@@ -94,6 +102,7 @@ export class TaskRepository {
     if (input.blockedBy !== undefined) {
       this.validateBlockedBy(id, input.blockedBy)
     }
+    if (input.parentTaskId) this.assertNoCycle(id, input.parentTaskId, 'parent')
 
     if (input.status === 'DONE' && existing.status !== 'DONE') {
       const parentTaskId =
@@ -216,11 +225,20 @@ export class TaskRepository {
     return tasks
   }
 
+  /**
+   * Children in topological order over their blockers among siblings (a blocker
+   * comes before the tasks it blocks), ties broken by created_at (TASK-3254).
+   */
   getSubtasks(parentId: string): Task[] {
     const rows = this.db
       .prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY created_at, rowid ASC')
       .all(parentId) as Array<Record<string, unknown>>
-    return rows.map((r) => rowToTask(r, this.getBlockedBy(r.id as string)))
+    const children = rows.map((r) => rowToTask(r, this.getBlockedBy(r.id as string)))
+    return topoSort(
+      children,
+      (t) => t.id,
+      (t) => t.blockedBy
+    )
   }
 
   getPinned(): Task[] {
@@ -267,18 +285,64 @@ export class TaskRepository {
         | undefined
       if (!blocker) throw new Error(`blockedBy references unknown task: ${blockerId}`)
 
-      // Direct cycle: blocker already depends on this task
-      const cycle = this.db
-        .prepare(
-          "SELECT 1 FROM relationships WHERE from_id = ? AND to_id = ? AND type = 'DEPENDS_ON'"
-        )
-        .get(blockerId, taskId)
-      if (cycle) {
-        throw new Error(
-          `Cycle detected: ${blockerId} already depends on ${taskId} — cannot add reverse dependency`
-        )
+      this.assertNoCycle(taskId, blockerId, 'blocker')
+    }
+  }
+
+  /**
+   * TASK-3254 — would adding the edge from → to close a cycle? Runs an iterative
+   * DFS from `to` along existing edges of `edgeKind`, looking for `from`. Returns
+   * the cycle as a node path that starts and ends with `from`
+   * (e.g. [C, A, B, C]), or null when the edge is safe. `from`'s own outgoing
+   * edges are never walked, so a pending replacement of them does not matter.
+   */
+  wouldCreateCycle(from: string, to: string, edgeKind: CycleEdgeKind): string[] | null {
+    if (from === to) return [from, to]
+    const next =
+      edgeKind === 'blocker'
+        ? this.db.prepare(
+            "SELECT to_id AS id FROM relationships WHERE from_id = ? AND type = 'DEPENDS_ON'"
+          )
+        : this.db.prepare(
+            'SELECT parent_task_id AS id FROM tasks WHERE id = ? AND parent_task_id IS NOT NULL'
+          )
+
+    const parentOf = new Map<string, string>()
+    const visited = new Set<string>([to])
+    const stack: string[] = [to]
+    while (stack.length > 0) {
+      const node = stack.pop()!
+      const rows = next.all(node) as Array<{ id: string }>
+      for (const { id } of rows) {
+        if (visited.has(id)) continue
+        parentOf.set(id, node)
+        if (id === from) {
+          const path: string[] = [from]
+          for (let n: string | undefined = from; n !== to; ) {
+            n = parentOf.get(n!)
+            path.push(n!)
+          }
+          // path is from ← … ← to; reverse it and prefix the new edge's tail.
+          return [from, ...path.reverse()]
+        }
+        visited.add(id)
+        stack.push(id)
       }
     }
+    return null
+  }
+
+  private assertNoCycle(from: string, to: string, edgeKind: CycleEdgeKind): void {
+    const cycle = this.wouldCreateCycle(from, to, edgeKind)
+    if (!cycle) return
+    if (edgeKind === 'parent' && from === to) {
+      throw new Error(`Task ${from} cannot be its own parent`)
+    }
+    if (edgeKind === 'blocker' && from === to) {
+      throw new Error(`Task ${from} cannot be blocked by itself`)
+    }
+    const what = edgeKind === 'blocker' ? 'blocker' : 'parent'
+    throw new Error(`Cycle detected (${what}): ${cycle.join(' → ')}`)
   }
 
   private findBlockers(
@@ -314,6 +378,7 @@ export class TaskRepository {
 
   // Dependencies backed by the relationships table
   addDependency(sourceId: string, targetId: string): void {
+    this.assertNoCycle(sourceId, targetId, 'blocker')
     this.relationships.add(sourceId, targetId, 'DEPENDS_ON')
   }
 
@@ -376,5 +441,8 @@ function buildTaskQuery(filter: TaskFilter): { sql: string; params: Param[] } {
 
   const where = wheres.length > 0 ? `WHERE ${wheres.join(' AND ')}` : ''
   const limit = filter.limit ? `LIMIT ${filter.limit}` : ''
-  return { sql: `SELECT * FROM tasks ${where} ORDER BY created_at DESC, rowid DESC ${limit}`, params }
+  return {
+    sql: `SELECT * FROM tasks ${where} ORDER BY created_at DESC, rowid DESC ${limit}`,
+    params
+  }
 }
