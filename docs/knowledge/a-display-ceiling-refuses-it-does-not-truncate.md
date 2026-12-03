@@ -5,11 +5,11 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/adapters/companion/vault-projects.ts
-    commitSha: 3fc8ba11589b644a7b67299850a579c60bb421e6
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/adapters/companion/vault-projects.test.ts
-    commitSha: 3fc8ba11589b644a7b67299850a579c60bb421e6
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-09-20
-lastVerifiedAt: 2026-09-20
+lastVerifiedAt: 2026-11-30
 affectedFeatureId: feature-companion-cockpit
 ---
 

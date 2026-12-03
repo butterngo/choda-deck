@@ -5,19 +5,19 @@ projectId: choda-deck
 scope: project
 refs:
   - path: extension/manifest.json
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
   - path: extension/lib/noise-filter.js
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
   - path: extension/lib/recorder.js
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
   - path: extension/popup.html
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
   - path: extension/background.js
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
   - path: extension/popup-wiring.test.js
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 85b52a3e5355a9f6a1f5b5ae3f6b8aeaddb1eae3
 createdAt: 2026-07-30
-lastVerifiedAt: 2026-10-19
+lastVerifiedAt: 2026-10-26
 ---
 
 ## Trigger

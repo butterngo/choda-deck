@@ -5,9 +5,9 @@ projectId: choda-deck
 scope: project
 refs:
   - path: docs/knowledge/ADR-033-deprecate-graphify.md
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-09-03
-lastVerifiedAt: 2026-10-19
+lastVerifiedAt: 2026-11-30
 affectedFeatureId: feature-companion-ui
 ---
 

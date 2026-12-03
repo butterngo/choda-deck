@@ -5,11 +5,11 @@ projectId: choda-deck
 scope: project
 refs:
   - path: src/adapters/companion/fence-agreement.test.ts
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
   - path: src/adapters/companion/__fixtures__/fence-agreement.md
-    commitSha: 5ff422509137117d73fe0a9e93a7dd0f7232ff7c
+    commitSha: 49b8eca0ba8a983c933271c90fe2d2ab436c0c63
 createdAt: 2026-09-14
-lastVerifiedAt: 2026-10-19
+lastVerifiedAt: 2026-11-30
 ---
 
 **Trigger:** you are writing a pinned expectation table that two independent copies of an algorithm must both satisfy — typically because they live in different repositories or runtimes and cannot import each other. One of the values the implementation produces looks wrong.
