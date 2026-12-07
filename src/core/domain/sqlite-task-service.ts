@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3'
+import { OntologyRepository } from './ontology'
 import * as sqliteVec from 'sqlite-vec'
 import type { TaskService } from './task-service.interface'
 import { fetchSinceFromSqlite } from '../sync/sync-source'
@@ -302,7 +303,8 @@ export class SqliteTaskService
       embeddingStore: this.embeddingStore,
       embeddingProvider: () => this.embeddingProviderPromise,
       edges: this.relationships,
-      lexicalIndex: new KnowledgeLexicalIndex(this.db)
+      lexicalIndex: new KnowledgeLexicalIndex(this.db),
+      ontology: new OntologyRepository(this.db)
     })
   }
 

@@ -11,7 +11,7 @@ import {
   EFFORT_BANDS,
   ENTRY_STATUSES,
   FEATURE_STATUSES,
-  KNOWLEDGE_TYPES,
+  NOTE_TYPE_PATTERN,
   KNOWLEDGE_SCOPES
 } from './knowledge-types'
 
@@ -196,7 +196,8 @@ function validate(
   fm: Partial<KnowledgeFrontmatter>,
   structured: KnowledgeStructured
 ): KnowledgeFrontmatter {
-  if (!fm.type || !KNOWLEDGE_TYPES.includes(fm.type)) {
+  // TASK-3908 — any well-formed type parses; the ontology decides which are allowed.
+  if (!fm.type || !NOTE_TYPE_PATTERN.test(fm.type)) {
     throw new FrontmatterParseError(`invalid type: ${fm.type}`)
   }
   if (!fm.scope || !KNOWLEDGE_SCOPES.includes(fm.scope)) {

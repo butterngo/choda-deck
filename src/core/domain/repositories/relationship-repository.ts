@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { OntologyRepository } from '../ontology'
 import type { EdgeMeta, NeighborhoodNode, Relationship, RelationType } from '../task-types'
 
 function rowToRelationship(row: { from_id: string; to_id: string; type: string }): Relationship {
@@ -6,12 +7,19 @@ function rowToRelationship(row: { from_id: string; to_id: string; type: string }
 }
 
 export class RelationshipRepository {
-  constructor(private readonly db: Database.Database) {}
+  private readonly ontology: OntologyRepository
+
+  constructor(private readonly db: Database.Database) {
+    this.ontology = new OntologyRepository(db)
+  }
 
   // TASK-3906 — every write stamps valid_from and source. A caller that names
   // no source is 'system' (code acting on its own); tools pass 'user', session
   // flows 'session', task writes 'task'.
+  // TASK-3908 — an edge whose endpoint kinds the ontology does not allow is
+  // refused (OntologyViolationError naming the allowed targets).
   add(fromId: string, toId: string, type: RelationType, meta: EdgeMeta = {}): void {
+    this.ontology.assertEdge(fromId, type, toId)
     this.db
       .prepare(
         'INSERT OR IGNORE INTO relationships (from_id, to_id, type, valid_from, source, confidence) VALUES (?, ?, ?, ?, ?, ?)'

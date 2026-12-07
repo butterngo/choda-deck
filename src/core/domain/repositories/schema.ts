@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { createOntologyTables } from '../ontology'
 import { createSyncClockTables } from '../../sync/lamport-clock'
 import { createPendingOpsTable } from '../../sync/pending-ops'
 import { createSyncConflictsTable } from '../../sync/sync-drain'
@@ -63,7 +64,46 @@ export function initSchema(db: Database.Database): void {
   createSyncEventsTable(db)
   createIndexes(db)
   cleanupPoisonedTaskIds(db)
+  // TASK-3908 — node kinds are ontology data, not a CHECK enum.
+  migrateKnowledgeTypeToOntology(db)
+  createOntologyTables(db)
   seedSchemaVersion(db)
+}
+
+/**
+ * TASK-3908 — drop the CHECK on knowledge_index.type: the allowed note types
+ * now live in ontology_types, so adding one is an INSERT. Rebuilds the table
+ * from its own CREATE statement minus that one clause, keeping every column,
+ * every rowid (knowledge_chunk_map points at them), every index and trigger.
+ * Idempotent: a table without the clause is left alone.
+ */
+export function migrateKnowledgeTypeToOntology(db: Database.Database): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='knowledge_index'")
+    .get() as { sql?: string } | undefined
+  if (!row?.sql) return
+  const check = /\s*CHECK\s*\(\s*type\s+IN\s*\([^)]*\)\s*\)/i
+  if (!check.test(row.sql)) return
+  const createNew = row.sql
+    .replace(check, '')
+    .replace(/CREATE TABLE\s+"?knowledge_index"?/i, 'CREATE TABLE knowledge_index_new')
+  const extras = db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE tbl_name = 'knowledge_index' AND type IN ('index','trigger') AND sql IS NOT NULL"
+    )
+    .all() as Array<{ sql: string }>
+  const cols = (db.pragma('table_info(knowledge_index)') as Array<{ name: string }>)
+    .map((c) => c.name)
+    .join(', ')
+  db.transaction(() => {
+    db.exec(createNew)
+    db.exec(
+      `INSERT INTO knowledge_index_new (rowid, ${cols}) SELECT rowid, ${cols} FROM knowledge_index`
+    )
+    db.exec('DROP TABLE knowledge_index')
+    db.exec('ALTER TABLE knowledge_index_new RENAME TO knowledge_index')
+    for (const e of extras) db.exec(e.sql)
+  })()
 }
 
 // ADR-030 Phase 1 (TASK-978) — additive sync metadata on every syncable table.
@@ -397,6 +437,7 @@ function migrateKnowledgeTypeCheck(db: Database.Database): void {
     .get() as { sql?: string } | undefined
   if (!row?.sql) return // table not created yet
   if (row.sql.includes("'feature'")) return // already widened
+  if (!/CHECK\s*\(\s*type\s+IN/i.test(row.sql)) return // TASK-3908: type is ontology data
 
   const cols = (db.pragma('table_info(knowledge_index)') as Array<{ name: string }>).map(
     (c) => c.name
@@ -781,7 +822,7 @@ function createM1Tables(db: Database.Database): void {
       slug TEXT PRIMARY KEY,
       project_id TEXT NOT NULL,
       scope TEXT NOT NULL CHECK (scope IN ('project','cross')),
-      type TEXT NOT NULL CHECK (type IN ('spike','decision','postmortem','learning','evaluation','feature','code_ref','gotcha')),
+      type TEXT NOT NULL,
       title TEXT NOT NULL,
       file_path TEXT NOT NULL,
       created_at TEXT NOT NULL,

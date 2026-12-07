@@ -7,6 +7,11 @@ export type KnowledgeType =
   | 'feature'
   | 'code_ref'
   | 'gotcha'
+  // TASK-3908 — entity nodes. The note types a DB accepts are ontology data
+  // (ontology_types); this union names the ones code knows by name.
+  | 'tech'
+  | 'service'
+  | 'concept'
 export type KnowledgeScope = 'project' | 'cross'
 
 export const KNOWLEDGE_TYPES: readonly KnowledgeType[] = [
@@ -17,8 +22,14 @@ export const KNOWLEDGE_TYPES: readonly KnowledgeType[] = [
   'evaluation',
   'feature',
   'code_ref',
-  'gotcha'
+  'gotcha',
+  'tech',
+  'service',
+  'concept'
 ]
+
+/** TASK-3908 — the shape a note type must have; whether it is known is the ontology's call. */
+export const NOTE_TYPE_PATTERN = /^[a-z][a-z_]{1,30}$/
 
 export const KNOWLEDGE_SCOPES: readonly KnowledgeScope[] = ['project', 'cross']
 

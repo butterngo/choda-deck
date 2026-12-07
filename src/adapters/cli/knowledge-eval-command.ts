@@ -38,6 +38,10 @@ knowledge context-eval [--fixture <path>] [--runs N]
   Replay historical tasks through knowledge_context (TASK-3907) as of each
   task's creation, without the cited answer, and print hit x/n, pack tokens
   and p95 latency (fixture default docs/knowledge-eval/context-tasks.json).
+knowledge ontology [--orgs personal,jsp]
+  Check every current edge against the ontology (TASK-3908): list the
+  (fromType, edge, toType) triples it does not allow. Read-only. Exits 1 when
+  any edge violates it.
 knowledge backfill
   Embed every knowledge row whose vector is missing, from another provider,
   or from text that no longer matches its file. Rows whose file is gone are
@@ -157,6 +161,10 @@ export async function dispatchKnowledge(sub: string | undefined, args: string[])
   if (sub === 'check') {
     const { knowledgeCheckCommand } = await import('./knowledge-check-command')
     return knowledgeCheckCommand(args, io)
+  }
+  if (sub === 'ontology') {
+    const { knowledgeOntologyCommand } = await import('./knowledge-ontology-command')
+    return knowledgeOntologyCommand(args, io)
   }
   if (sub === 'context-eval') {
     const { knowledgeContextEvalCommand } = await import('./knowledge-context-eval-command')

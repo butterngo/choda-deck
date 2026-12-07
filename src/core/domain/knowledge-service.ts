@@ -6,6 +6,7 @@ import type { GitOps } from './knowledge-git'
 import { GitOpsImpl } from './knowledge-git'
 import { parseFrontmatter, serializeFrontmatter } from './knowledge-frontmatter'
 import { KNOWLEDGE_TYPES, KNOWLEDGE_SCOPES } from './knowledge-types'
+import type { NoteFields } from './ontology'
 import { isLikelyWorktreePath } from '../worktree-path'
 import { embeddingChunks, embeddingTextHash } from './embedding/embedding-backfill'
 import { rrfFuse } from './embedding/lexical-index'
@@ -190,6 +191,12 @@ export interface KnowledgeServiceDeps {
   embeddingProvider?: () => Promise<EmbeddingProvider>
   edges?: KnowledgeEdgePort
   lexicalIndex?: KnowledgeLexicalPort
+  /** TASK-3908 — note types and required fields as data. Without it, the built-in type list applies. */
+  ontology?: KnowledgeOntologyPort
+}
+
+export interface KnowledgeOntologyPort {
+  checkNote(type: string, fields: NoteFields): string[]
 }
 
 export class KnowledgeService implements KnowledgeOperations {
@@ -203,6 +210,7 @@ export class KnowledgeService implements KnowledgeOperations {
   private readonly embeddingProvider: (() => Promise<EmbeddingProvider>) | null
   private readonly edges: KnowledgeEdgePort | null
   private readonly lexicalIndex: KnowledgeLexicalPort | null
+  private readonly ontology: KnowledgeOntologyPort | null
 
   constructor(deps: KnowledgeServiceDeps) {
     this.knowledge = deps.knowledge
@@ -215,6 +223,7 @@ export class KnowledgeService implements KnowledgeOperations {
     this.embeddingProvider = deps.embeddingProvider ?? null
     this.edges = deps.edges ?? null
     this.lexicalIndex = deps.lexicalIndex ?? null
+    this.ontology = deps.ontology ?? null
   }
 
   async createKnowledge(input: CreateKnowledgeInput): Promise<KnowledgeEntry> {
@@ -632,7 +641,15 @@ export class KnowledgeService implements KnowledgeOperations {
   }
 
   private validateInput(input: CreateKnowledgeInput): void {
-    if (!KNOWLEDGE_TYPES.includes(input.type)) {
+    if (this.ontology) {
+      const problems = this.ontology.checkNote(input.type, {
+        title: input.title,
+        body: input.body,
+        refs: input.refs,
+        structured: input.structured as Record<string, unknown> | undefined
+      })
+      if (problems.length > 0) throw new KnowledgeValidationError(problems.join('; '))
+    } else if (!KNOWLEDGE_TYPES.includes(input.type)) {
       throw new KnowledgeValidationError(`invalid type: ${input.type}`)
     }
     if (!KNOWLEDGE_SCOPES.includes(input.scope)) {

@@ -5,16 +5,14 @@ import type { KnowledgeOperations } from '../../../core/domain/interfaces/knowle
 import type { KnowledgeScope, KnowledgeType } from '../../../core/domain/knowledge-types'
 import type { KnowledgeContextOperations } from '../../../core/domain/knowledge-context'
 
-const TYPE_ENUM = [
-  'spike',
-  'decision',
-  'postmortem',
-  'learning',
-  'evaluation',
-  'feature',
-  'code_ref',
-  'gotcha'
-] as const
+// TASK-3908 — note types are ontology data (ontology_types), so the schema takes
+// any well-formed name and the service refuses an unknown one, listing the known.
+const TYPE_FIELD = z
+  .string()
+  .regex(/^[a-z][a-z_]{1,30}$/)
+  .describe(
+    'Entry kind — an ontology note type: spike, decision, postmortem, learning, evaluation, feature, code_ref, gotcha, tech, service, concept (or one added to ontology_types)'
+  )
 const SCOPE_ENUM = ['project', 'cross'] as const
 const EFFORT_BAND_ENUM = ['S', 'M', 'L', 'XL'] as const
 const FEATURE_STATUS_ENUM = ['planned', 'in-progress', 'shipped', 'blocked'] as const
@@ -27,7 +25,7 @@ export const register = (
     'knowledge_create',
     {
       description:
-        'Create a knowledge entry. Original types (spike/decision/postmortem/learning/evaluation) capture findings/ADRs. First-class graph types (TASK-988): feature (a user-perceivable outcome — set structured.anchorTaskId/realizesTasks/inWorkspaces/effortBand/status), code_ref (a code anchor note — pair with the code_ref_upsert tool for the queryable identity row), gotcha (a concern — set structured.affectedFeatureId pointing at an existing feature slug). Project-scope writes to <projectCwd>/docs/knowledge/<slug>.md and tracks staleness against refs[]. When workspaceId is provided, the file is written to <workspaceCwd>/docs/knowledge/<slug>.md instead (workspace must belong to projectId). Cross-scope writes to vault/30-Knowledge/<slug>.md (no staleness).',
+        'Create a knowledge entry. Original types (spike/decision/postmortem/learning/evaluation) capture findings/ADRs. First-class graph types (TASK-988): feature (a user-perceivable outcome — set structured.anchorTaskId/realizesTasks/inWorkspaces/effortBand/status), code_ref (a code anchor note — pair with the code_ref_upsert tool for the queryable identity row), gotcha (a concern — set structured.affectedFeatureId pointing at an existing feature slug). Entity types (TASK-3908): tech, service, concept. Types, the edges allowed between them and the required fields of each type (title and body for prose notes) are ontology data. Project-scope writes to <projectCwd>/docs/knowledge/<slug>.md and tracks staleness against refs[]. When workspaceId is provided, the file is written to <workspaceCwd>/docs/knowledge/<slug>.md instead (workspace must belong to projectId). Cross-scope writes to vault/30-Knowledge/<slug>.md (no staleness).',
       inputSchema: {
         projectId: z.string().describe('Project ID'),
         workspaceId: z
@@ -36,7 +34,7 @@ export const register = (
           .describe(
             'Workspace ID — when set, file is written to <workspaceCwd>/docs/knowledge/. Workspace must belong to projectId.'
           ),
-        type: z.enum(TYPE_ENUM).describe('Entry kind'),
+        type: TYPE_FIELD,
         scope: z.enum(SCOPE_ENUM).describe('project = code-coupled, cross = abstract concept'),
         title: z.string().describe('Human-readable title'),
         body: z.string().describe('Markdown body (no frontmatter — service adds it)'),
@@ -161,7 +159,7 @@ export const register = (
             'Filter by workspace. Pass empty string to match project-level only (workspace_id IS NULL); omit to return rows across all workspaces.'
           ),
         scope: z.enum(SCOPE_ENUM).optional().describe('Filter by scope'),
-        type: z.enum(TYPE_ENUM).optional().describe('Filter by type')
+        type: TYPE_FIELD.optional()
       }
     },
     async ({ projectId, workspaceId, scope, type }) =>
@@ -244,7 +242,7 @@ export const register = (
           .optional()
           .describe('Max results (default 5, max 50)'),
         projectId: z.string().optional().describe('Only entries of this project'),
-        type: z.enum(TYPE_ENUM).optional().describe('Only entries of this type'),
+        type: TYPE_FIELD.optional(),
         scope: z.enum(SCOPE_ENUM).optional().describe('Only entries of this scope'),
         includeHistory: z
           .boolean()
@@ -256,7 +254,12 @@ export const register = (
     },
     async ({ query, topK, projectId, type, scope, includeHistory }) =>
       textResponse(
-        await svc.searchKnowledge(query, topK ?? 5, { projectId, type, scope, includeHistory })
+        await svc.searchKnowledge(query, topK ?? 5, {
+          projectId,
+          type: type as KnowledgeType | undefined,
+          scope,
+          includeHistory
+        })
       )
   )
 
