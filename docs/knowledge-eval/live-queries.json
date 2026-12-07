@@ -179,6 +179,196 @@
       "class": "nonsense",
       "query": "qwfp arst zxcv neio",
       "expect": []
+    },
+    {
+      "id": "multi-01",
+      "class": "multihop",
+      "query": "pitfall when the photo editor for non-editors removes objects on the graphics card",
+      "expect": [
+        "simple-photo-editor",
+        "lama-onnx-cannot-run-on-directml-so-erase-must-use-the-cpu-provider"
+      ]
+    },
+    {
+      "id": "multi-02",
+      "class": "multihop",
+      "query": "family video studio: why the narration voice cannot connect",
+      "expect": ["family-video-studio", "text-to-speech-needs-a-regional-azure-speech-endpoint"]
+    },
+    {
+      "id": "multi-03",
+      "class": "multihop",
+      "query": "ChatGPT connector for Mavue: how the folder tools must enumerate files",
+      "expect": [
+        "chatgpt-connector",
+        "mcp-folder-tools-must-list-media-through-listmedia-never-a-flat-readdir"
+      ]
+    },
+    {
+      "id": "multi-04",
+      "class": "multihop",
+      "query": "warehouse lab in the browser: limit on the optimal picking path",
+      "expect": [
+        "warehouse-lab",
+        "warehouse-lab-the-exact-shortest-pick-route-exists-only-up-to-12-stops"
+      ]
+    },
+    {
+      "id": "multi-05",
+      "class": "multihop",
+      "query": "circle packing compared with public records: where else the solver code lives",
+      "expect": [
+        "circle-packing-records",
+        "circle-packing-the-page-has-its-own-copy-of-the-radii-solver"
+      ]
+    },
+    {
+      "id": "multi-06",
+      "class": "multihop",
+      "query": "daily activity digest: why a merged fix does not show up in the nightly run",
+      "expect": [
+        "feature-daily-activity-digest",
+        "a-merged-activity-digest-fix-does-not-reach-the-scheduled-run-until-the-main-che"
+      ]
+    },
+    {
+      "id": "multi-07",
+      "class": "multihop",
+      "query": "remote Postgres backend: what CI must do when its tests skip themselves",
+      "expect": [
+        "feature-postgres-remote-backend",
+        "a-self-skipping-pg-suite-must-fail-on-linux-ci-when-its-precondition-check-fails"
+      ]
+    },
+    {
+      "id": "multi-08",
+      "class": "multihop",
+      "query": "video frames in Mavue: why saving a video named after its aspect ratio fails on Windows",
+      "expect": ["video-frames", "saved-video-names-cannot-carry-the-ratio-s-colon-on-windows"]
+    },
+    {
+      "id": "multi-09",
+      "class": "multihop",
+      "query": "semantic search feature: risk of switching to a quantized model",
+      "expect": [
+        "feature-embedding-search",
+        "changing-the-embedding-model-variant-silently-degrades-ranking-it-never-fails"
+      ]
+    },
+    {
+      "id": "multi-10",
+      "class": "multihop",
+      "query": "self-hosted OAuth for the claude.ai connector: what to set in the identity server for each new client",
+      "expect": [
+        "feature-oauth-dcr",
+        "every-new-oauth-connector-client-needs-its-callback-in-keycloak-valid-redirect-u"
+      ]
+    },
+    {
+      "id": "multi-11",
+      "class": "multihop",
+      "query": "work session lifecycle: which status a task reaches when its session closes",
+      "expect": [
+        "feature-session-lifecycle",
+        "session-end-lands-on-implemented-done-needs-a-second-deliberate-call"
+      ]
+    },
+    {
+      "id": "multi-12",
+      "class": "multihop",
+      "query": "siege campaign in the strategy game: are siege machines a kind of army",
+      "expect": [
+        "siege-campaign-scouting-planning-and-the-auto-siege",
+        "siege-engines-are-battle-units-never-armies"
+      ]
+    },
+    {
+      "id": "update-01",
+      "class": "update",
+      "query": "how tasks are owned separately from code folders in the sidebar",
+      "expect": ["ADR-006-project-workspace-hierarchy"],
+      "stale": ["ADR-002-multi-project-sidebar"]
+    },
+    {
+      "id": "update-02",
+      "class": "update",
+      "query": "should the AST code graph enrich task context",
+      "expect": ["ADR-033-deprecate-graphify"],
+      "stale": ["ADR-016-graphify-integration"]
+    },
+    {
+      "id": "update-03",
+      "class": "update",
+      "query": "how the HTTP MCP server authenticates the claude.ai connector",
+      "expect": ["ADR-034-keycloak-backed-http-auth-via-on-origin-proxy"],
+      "stale": [
+        "adr-027-minimal-self-hosted-oauth-2-0-dcr-for-claude-ai-connector-registration",
+        "ADR-026-dual-transport-mcp-server"
+      ]
+    },
+    {
+      "id": "update-04",
+      "class": "update",
+      "query": "may the server spawn a model subprocess on its own",
+      "expect": ["adr-when-this-project-may-call-a-model"],
+      "stale": ["ADR-017-headless-spawn-strategy", "ADR-014-harness-engine-architecture"]
+    },
+    {
+      "id": "update-05",
+      "class": "update",
+      "query": "where knowledge files live for a project spread over several repositories",
+      "expect": ["ADR-022-workspace-scoped-knowledge"],
+      "stale": ["ADR-018-knowledge-layer"]
+    },
+    {
+      "id": "update-06",
+      "class": "update",
+      "query": "which database holds the task data, locally and remotely",
+      "expect": ["ADR-030-dual-backend-sync"],
+      "stale": ["ADR-004-sqlite-task-management"]
+    },
+    {
+      "id": "update-07",
+      "class": "update",
+      "query": "does the queue runner still execute auto-safe tasks unattended",
+      "expect": ["feature-autonomous-queue-runner"],
+      "stale": [
+        "ADR-019-autonomous-queue-runner",
+        "ADR-023-auto-safe-v2-hardening",
+        "ADR-024-review-status-and-session-checkpoint"
+      ]
+    },
+    {
+      "id": "update-08",
+      "class": "update",
+      "query": "how agents are kept from writing overlong conversation posts",
+      "expect": [
+        "conversation-add-caps-content-at-1500-chars-design-the-thread-post-don-t-discove"
+      ],
+      "stale": ["ADR-013-session-rules-injection"]
+    },
+    {
+      "id": "update-09",
+      "class": "update",
+      "query": "how knowledge search ranks results on the remote Postgres backend",
+      "expect": [
+        "hybrid-knowledge-search-maps-onto-postgres-as-tsvector-plus-pgvector-fused-by-rrf"
+      ],
+      "stale": ["ADR-020-embedding-architecture"]
+    },
+    {
+      "id": "update-10",
+      "class": "update",
+      "query": "how the learner's pronunciation is checked in the English companion",
+      "expect": ["adr-003-pronunciation-verification-on-device-stt-transcript-compare"],
+      "stale": ["adr-002-phase-2-voice-architecture-on-device-web-speech"]
+    },
+    {
+      "id": "update-11",
+      "class": "update",
+      "query": "how conversation events are routed between projects",
+      "expect": ["ADR-010-conversation-protocol"],
+      "stale": ["ADR-021-cross-project-event-routing"]
     }
   ]
 }

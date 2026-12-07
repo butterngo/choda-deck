@@ -20,7 +20,12 @@ function capture(): {
 
 const deps: KnowledgeEvalDeps = {
   search: async () => [{ slug: 'a', distance: 1 }],
-  lookup: async (slug) => (slug === 'a' ? { title: 'Alpha note', body: 'uses `fooBar`' } : null),
+  lookup: async (slug) =>
+    slug === 'a'
+      ? { title: 'Alpha note', body: 'uses `fooBar`' }
+      : slug === 'b'
+        ? { title: 'Beta note', body: 'replaced by alpha' }
+        : null,
   disabledReason: async () => null
 }
 
@@ -65,6 +70,19 @@ describe('knowledgeEvalCommand', () => {
         class: 'nonsense',
         query: 'zzz',
         expect: []
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `m${i}`,
+        class: 'multihop',
+        query: 'alpha then beta',
+        expect: ['a', 'b']
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `u${i}`,
+        class: 'update',
+        query: 'current alpha',
+        expect: ['a'],
+        stale: ['b']
       }))
     ]
     const p = writeFixture(queries)

@@ -3,7 +3,19 @@
 // judged by a number instead of by eye. Pure: the search is injected, so the
 // same code scores the live store from the CLI and a fake one in tests.
 
-export type EvalQueryClass = 'identifier' | 'paraphrase' | 'nonsense'
+// TASK-3905 — `multihop`: the answer spans two linked notes (a feature and the
+// gotcha ABOUT it), so `expect` names both. `update`: a decision that was later
+// replaced; `expect` names the CURRENT note only and `stale` the notes it
+// replaced, so a ranking that serves the old version first is visible.
+export type EvalQueryClass = 'identifier' | 'paraphrase' | 'nonsense' | 'multihop' | 'update'
+
+export const EVAL_CLASSES: EvalQueryClass[] = [
+  'identifier',
+  'paraphrase',
+  'nonsense',
+  'multihop',
+  'update'
+]
 
 export interface EvalQuery {
   id: string
@@ -11,6 +23,8 @@ export interface EvalQuery {
   query: string
   /** Slugs a correct answer must contain. Empty for `nonsense` — the right answer is "no match". */
   expect: string[]
+  /** `update` only: the superseded notes. Ranking one above `expect` is a stale answer. */
+  stale?: string[]
 }
 
 export interface EvalFixture {
@@ -31,7 +45,9 @@ export const MIN_QUERIES = 30
 export const MIN_PER_CLASS: Record<EvalQueryClass, number> = {
   identifier: 10,
   paraphrase: 10,
-  nonsense: 5
+  nonsense: 5,
+  multihop: 10,
+  update: 10
 }
 
 // MRR is cut at 10: past the first screen a hit is as good as a miss for a reader.
@@ -61,7 +77,13 @@ export async function validateFixture(
 ): Promise<string[]> {
   const errors: string[] = []
   const ids = new Set<string>()
-  const count: Record<EvalQueryClass, number> = { identifier: 0, paraphrase: 0, nonsense: 0 }
+  const count: Record<EvalQueryClass, number> = {
+    identifier: 0,
+    paraphrase: 0,
+    nonsense: 0,
+    multihop: 0,
+    update: 0
+  }
   for (const q of fixture.queries) {
     if (ids.has(q.id)) errors.push(`${q.id}: duplicate id`)
     ids.add(q.id)
@@ -75,6 +97,21 @@ export async function validateFixture(
       continue
     }
     if (q.expect.length === 0) errors.push(`${q.id}: expects no slug`)
+    if (q.class === 'multihop' && q.expect.length < 2) {
+      errors.push(`${q.id}: a multihop query must expect at least two linked slugs`)
+    }
+    if (q.class === 'update') {
+      if (q.expect.length !== 1)
+        errors.push(`${q.id}: an update query expects exactly one current slug`)
+      if (!q.stale || q.stale.length === 0)
+        errors.push(`${q.id}: an update query must name its stale slug(s)`)
+      for (const slug of q.stale ?? []) {
+        if (q.expect.includes(slug)) errors.push(`${q.id}: ${slug} is both current and stale`)
+        else if (!(await lookup(slug).catch(() => null))) {
+          errors.push(`${q.id}: stale slug "${slug}" is not in knowledge_index`)
+        }
+      }
+    }
     for (const slug of q.expect) {
       let src: { title: string; body: string } | null
       try {
@@ -124,6 +161,22 @@ export function reciprocalRank(ranked: string[], relevant: Set<string>): number 
   return i < 0 ? 0 : 1 / (i + 1)
 }
 
+/**
+ * TASK-3905 — a multi-hop answer is complete only once EVERY expected note has
+ * been served, so its reciprocal rank is taken at the last of them (0 when one
+ * is missing from the list). Plain `reciprocalRank` would score a query that
+ * found only the first hop as a full hit.
+ */
+export function completeReciprocalRank(ranked: string[], relevant: Set<string>): number {
+  let last = -1
+  for (const slug of relevant) {
+    const i = ranked.indexOf(slug)
+    if (i < 0) return 0
+    last = Math.max(last, i)
+  }
+  return last < 0 ? 0 : 1 / (last + 1)
+}
+
 export interface DistanceProfile {
   /** Distance of the best hit, summarised across the class's queries. */
   top1: { min: number; median: number; max: number }
@@ -134,6 +187,8 @@ export interface DistanceProfile {
 export interface ClassReport {
   class: EvalQueryClass
   queries: number
+  /** `update` only: share of queries whose first stale slug outranks the current one (or the current one is missing). */
+  staleFirst?: number
   recallAt1: number | null
   recallAt5: number | null
   mrr: number | null
@@ -192,7 +247,7 @@ export async function runEval(
     }
   }
   const classes: ClassReport[] = []
-  for (const c of ['identifier', 'paraphrase', 'nonsense'] as EvalQueryClass[]) {
+  for (const c of EVAL_CLASSES) {
     const rows = byClass.get(c)
     if (!rows) continue
     const scored = c !== 'nonsense'
@@ -212,11 +267,34 @@ export async function runEval(
       queries: rows.length,
       recallAt1: metric((r, s) => recallAtK(r, s, 1)),
       recallAt5: metric((r, s) => recallAtK(r, s, 5)),
-      mrr: metric(reciprocalRank),
-      distance: profile(rows.map((r) => r.hits))
+      mrr: metric(c === 'multihop' ? completeReciprocalRank : reciprocalRank),
+      distance: profile(rows.map((r) => r.hits)),
+      ...(c === 'update'
+        ? {
+            staleFirst: mean(
+              rows.map((r) =>
+                staleOutranks(
+                  r.hits.map((h) => h.slug),
+                  r.q
+                )
+                  ? 1
+                  : 0
+              )
+            )
+          }
+        : {})
     })
   }
   return { depth: EVAL_DEPTH, perturb, classes, misses }
+}
+
+/** True when a stale slug ranks above the current one, or the current one is absent while a stale one is present. */
+export function staleOutranks(ranked: string[], q: EvalQuery): boolean {
+  const stale = new Set(q.stale ?? [])
+  const firstStale = ranked.findIndex((s) => stale.has(s))
+  if (firstStale < 0) return false
+  const current = ranked.findIndex((s) => q.expect.includes(s))
+  return current < 0 || firstStale < current
 }
 
 const f3 = (x: number | null): string => (x === null ? '    -' : x.toFixed(3))
@@ -226,6 +304,7 @@ export function formatReport(report: EvalReport): string {
   const lines = [
     `knowledge_search eval — depth ${report.depth}, perturb ${report.perturb}`,
     'class        n   recall@1  recall@5  MRR@10   top1 dist min/med/max   spread',
+    '(multihop MRR@10 is taken at the rank where the LAST expected note appears)',
     ...report.classes.map((c) => {
       const d = c.distance
       const dist = d
@@ -234,6 +313,13 @@ export function formatReport(report: EvalReport): string {
       return `${c.class.padEnd(11)} ${String(c.queries).padStart(2)}   ${f3(c.recallAt1)}     ${f3(c.recallAt5)}     ${f3(c.mrr)}    ${dist}`
     })
   ]
+  for (const c of report.classes) {
+    if (c.staleFirst !== undefined) {
+      lines.push(
+        `${c.class}: stale note ranked above the current one in ${f3(c.staleFirst)} of queries`
+      )
+    }
+  }
   if (report.misses.length > 0) {
     lines.push('', `misses at recall@5 (${report.misses.length}):`)
     for (const m of report.misses) {
