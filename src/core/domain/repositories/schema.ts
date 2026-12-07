@@ -67,7 +67,32 @@ export function initSchema(db: Database.Database): void {
   // TASK-3908 — node kinds are ontology data, not a CHECK enum.
   migrateKnowledgeTypeToOntology(db)
   createOntologyTables(db)
+  createServedKnowledgeTable(db)
   seedSchemaVersion(db)
+}
+
+/**
+ * TASK-3910 — which notes knowledge_context served to which session, so a
+ * replay can tell what the agent was shown. One row per served note; a build
+ * that served nothing logs one row with slug NULL and the reason.
+ */
+export function createServedKnowledgeTable(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS knowledge_served (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id TEXT NOT NULL,
+      task_id TEXT,
+      slug TEXT,
+      rank INTEGER,
+      score REAL,
+      reasons TEXT,
+      via TEXT NOT NULL,
+      note TEXT,
+      served_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_knowledge_served_session ON knowledge_served(session_id);
+    CREATE INDEX IF NOT EXISTS idx_knowledge_served_slug ON knowledge_served(slug);
+  `)
 }
 
 /**

@@ -53,6 +53,24 @@ export interface KnowledgeContextInput {
   /** Use the files the task's sessions touched (default true). */
   useTouches?: boolean
   maxTokens?: number
+  /** TASK-3910 — log what was served to this session (never in a replay with asOf). */
+  sessionId?: string
+  /** Who asked: 'session_start' or 'knowledge_context' (default). */
+  via?: 'session_start' | 'knowledge_context'
+}
+
+/** TASK-3910 — one row of the served-knowledge log. */
+export interface ServedKnowledgeRow {
+  sessionId: string
+  taskId: string | null
+  /** null = the build served nothing; `note` says why. */
+  slug: string | null
+  rank: number | null
+  score: number | null
+  reasons: string[]
+  via: string
+  note: string | null
+  servedAt: string
 }
 
 export interface KnowledgeContextResult {
@@ -70,6 +88,8 @@ export interface KnowledgeContextResult {
 /** TASK-3907 — the few notes that matter for a task or a set of files, or an empty result with the reason. */
 export interface KnowledgeContextOperations {
   getKnowledgeContext(input: KnowledgeContextInput): Promise<KnowledgeContextResult>
+  /** TASK-3910 — what knowledge_context served to a session, in serving order. */
+  getServedKnowledge(sessionId: string): Promise<ServedKnowledgeRow[]>
 }
 
 export type ContextSearch = (
@@ -285,7 +305,64 @@ export class KnowledgeContextService {
           ? 'nothing relevant: no note is cited, linked through a feature, guards a file in scope, or is a confident search match'
           : `nothing relevant: ${cands.size} candidate(s), none scored ${MIN_SCORE} or more`
     }
+    if (input.sessionId && !input.asOf) this.logServed(input, result)
     return result
+  }
+
+  private logServed(input: KnowledgeContextInput, r: KnowledgeContextResult): void {
+    const ins = this.db.prepare(
+      `INSERT INTO knowledge_served (session_id, task_id, slug, rank, score, reasons, via, note, served_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    const at = new Date().toISOString()
+    const via = input.via ?? 'knowledge_context'
+    this.db.transaction(() => {
+      if (r.items.length === 0) {
+        ins.run(input.sessionId, r.taskId, null, null, null, '[]', via, r.reason ?? null, at)
+      }
+      r.items.forEach((it, i) =>
+        ins.run(
+          input.sessionId,
+          r.taskId,
+          it.slug,
+          i + 1,
+          it.score,
+          JSON.stringify(it.reasons),
+          via,
+          null,
+          at
+        )
+      )
+    })()
+  }
+
+  served(sessionId: string): ServedKnowledgeRow[] {
+    const rows = this.db
+      .prepare(
+        'SELECT session_id, task_id, slug, rank, score, reasons, via, note, served_at FROM knowledge_served WHERE session_id = ? ORDER BY id'
+      )
+      .all(sessionId) as Array<{
+      session_id: string
+      task_id: string | null
+      slug: string | null
+      rank: number | null
+      score: number | null
+      reasons: string
+      via: string
+      note: string | null
+      served_at: string
+    }>
+    return rows.map((r) => ({
+      sessionId: r.session_id,
+      taskId: r.task_id,
+      slug: r.slug,
+      rank: r.rank,
+      score: r.score,
+      reasons: JSON.parse(r.reasons) as string[],
+      via: r.via,
+      note: r.note,
+      servedAt: r.served_at
+    }))
   }
 
   /** The projects sharing the given project's org; just the project when it has no org. */

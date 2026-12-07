@@ -352,15 +352,32 @@ export const register = (
             .array(z.string())
             .optional()
             .describe('Repo-relative files in scope (with or without a task)'),
-          projectId: z.string().optional().describe('Project (default: the task project)')
+          projectId: z.string().optional().describe('Project (default: the task project)'),
+          sessionId: z
+            .string()
+            .optional()
+            .describe('Active session: what is served is logged to it (TASK-3910)')
         }
       },
-      async ({ taskId, files, projectId }) => {
+      async ({ taskId, files, projectId, sessionId }) => {
         if (!taskId && (!files || files.length === 0)) {
           return textResponse('knowledge_context needs a taskId or files')
         }
-        return textResponse(await contextSvc({ taskId, files, projectId }))
+        return textResponse(await contextSvc({ taskId, files, projectId, sessionId }))
       }
+    )
+  }
+
+  const servedSvc = svc.getServedKnowledge?.bind(svc)
+  if (servedSvc) {
+    server.registerTool(
+      'knowledge_served',
+      {
+        description:
+          'What knowledge_context (and session_start) served to a session, in order, with score and reasons (TASK-3910). A row with slug null means nothing was relevant; note says why.',
+        inputSchema: { sessionId: z.string().describe('Session ID') }
+      },
+      async ({ sessionId }) => textResponse(await servedSvc(sessionId))
     )
   }
 }

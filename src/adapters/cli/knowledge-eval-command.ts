@@ -42,6 +42,12 @@ knowledge ontology [--orgs personal,jsp]
   Check every current edge against the ontology (TASK-3908): list the
   (fromType, edge, toType) triples it does not allow. Read-only. Exits 1 when
   any edge violates it.
+knowledge replay prep|score|report|clean ...
+  A/B replay of a historical task with the brain on and off (TASK-3910):
+  prep --task T --commit C --mode on|off --dir D [--repo R] checks out C^ in D
+  and writes D.prompt.md; an agent then works in D; score --dir D
+  [--tool-uses N --tokens N --duration-ms N] runs the real fix's tests;
+  report prints the on/off table and the keep/turn-off decision.
 knowledge lint [--project <id>] [--skip-stale] [--json]
   Report stale, orphan, missing-field, dangling-edge, near-duplicate and
   possibly contradictory notes (TASK-3909). Report only: writes nothing.
@@ -164,6 +170,33 @@ export async function dispatchKnowledge(sub: string | undefined, args: string[])
   if (sub === 'check') {
     const { knowledgeCheckCommand } = await import('./knowledge-check-command')
     return knowledgeCheckCommand(args, io)
+  }
+  if (sub === 'replay') {
+    const { knowledgeReplayCommand } = await import('./knowledge-replay-command')
+    return knowledgeReplayCommand(args, io, async () => {
+      const { createCliServices } = await import('./service-factory')
+      const { svc } = await createCliServices()
+      return {
+        task: async (id) => {
+          const t = await svc.getTask(id)
+          return t ? { title: t.title, body: t.body ?? '', createdAt: t.createdAt } : null
+        },
+        notes: async () =>
+          (await svc.listKnowledge({})).map((n) => ({ slug: n.slug, title: n.title })),
+        pack: async (taskId, asOf) =>
+          (
+            await svc.getKnowledgeContext({
+              taskId,
+              asOf,
+              excludeCitations: true,
+              useTouches: false
+            })
+          ).items,
+        noteBody: async (slug) =>
+          (await svc.readKnowledgeSource(slug).catch(() => null))?.body ?? null,
+        close: () => svc.close()
+      }
+    })
   }
   if (sub === 'lint') {
     const { knowledgeLintCommand } = await import('./knowledge-lint-command')

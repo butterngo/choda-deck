@@ -147,6 +147,21 @@ describe('knowledge_context', () => {
     expect(replay.items.map((i) => i.slug)).not.toContain('cited-trap-long-slug')
   })
 
+  it('logs each served note to the session; a replay (asOf) logs nothing (TASK-3910)', async () => {
+    await note('feat', 'feature', 'the feature')
+    await note('trap', 'gotcha', 'a trap in the feature', { affectedFeatureId: 'feat' })
+    task('TASK-7', 'Polish the feature screen')
+    edges.add('TASK-7', 'feat', 'REALIZES')
+    await drain()
+    const r = await ctx.build({ taskId: 'TASK-7', sessionId: 'S-1' })
+    const served = ctx.served('S-1')
+    expect(served.map((s) => s.slug)).toEqual(r.items.map((i) => i.slug))
+    expect(served[0]).toMatchObject({ taskId: 'TASK-7', rank: 1, via: 'knowledge_context' })
+    expect(served[0].reasons).toContain('feature')
+    await ctx.build({ taskId: 'TASK-7', sessionId: 'S-2', asOf: '2027-01-01' })
+    expect(ctx.served('S-2')).toEqual([])
+  })
+
   it('nothing relevant → empty items with a reason', async () => {
     await note('deploy-gotcha', 'gotcha', 'deploy pipeline trap')
     task('TASK-3', 'Rename a button label', 'copy change only')

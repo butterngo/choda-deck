@@ -152,7 +152,8 @@ import { RelationshipRepository } from './repositories/relationship-repository'
 import {
   KnowledgeContextService,
   type KnowledgeContextInput,
-  type KnowledgeContextResult
+  type KnowledgeContextResult,
+  type ServedKnowledgeRow
 } from './knowledge-context'
 import { SessionRepository } from './repositories/session-repository'
 import { ContextSourceRepository } from './repositories/context-source-repository'
@@ -776,6 +777,11 @@ export class SqliteTaskService
     return new KnowledgeContextService(this.db, this.relationships, (q, k, f) =>
       this.knowledgeService.searchKnowledge(q, k, f)
     ).build(input)
+  }
+  async getServedKnowledge(sessionId: string): Promise<ServedKnowledgeRow[]> {
+    return new KnowledgeContextService(this.db, this.relationships, (q, k, f) =>
+      this.knowledgeService.searchKnowledge(q, k, f)
+    ).served(sessionId)
   }
   async lintKnowledge(input: KnowledgeLintInput): Promise<KnowledgeLintReport> {
     return new KnowledgeLint(this.db, {

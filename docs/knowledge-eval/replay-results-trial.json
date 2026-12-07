@@ -1,0 +1,36 @@
+[
+  {
+    "taskId": "TASK-3140",
+    "commit": "2c86191",
+    "mode": "off",
+    "pass": true,
+    "testsPassed": 17,
+    "testsFailed": 0,
+    "filesChanged": 2,
+    "toolUses": 15,
+    "tokens": 75546,
+    "durationMs": 69348,
+    "served": [],
+    "scoredAt": "2026-12-07T16:19:01.634Z"
+  },
+  {
+    "taskId": "TASK-3140",
+    "commit": "2c86191",
+    "mode": "on",
+    "pass": true,
+    "testsPassed": 17,
+    "testsFailed": 0,
+    "filesChanged": 2,
+    "toolUses": 16,
+    "tokens": 80630,
+    "durationMs": 68406,
+    "served": [
+      "writing-conversation-header-columns-directly-is-silently-erased-by-the-fold",
+      "ADR-030-dual-backend-sync",
+      "ADR-010-conversation-protocol",
+      "a-session-scoped-summary-must-never-be-written-as-a-per-entity-summary",
+      "ADR-015-lifecycle-service-pattern"
+    ],
+    "scoredAt": "2026-12-07T16:19:17.012Z"
+  }
+]

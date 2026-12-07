@@ -212,7 +212,7 @@ export const register = (
         const knowledgeContext =
           taskId && svc.getKnowledgeContext
             ? await svc
-                .getKnowledgeContext({ taskId })
+                .getKnowledgeContext({ taskId, sessionId: session.id, via: 'session_start' })
                 .catch((err: Error) => ({ error: err.message }))
             : undefined
         const lastSession = await loadLastSession(svc, projectId, resolvedWorkspaceId)
