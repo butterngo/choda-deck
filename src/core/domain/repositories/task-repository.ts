@@ -271,9 +271,10 @@ export class TaskRepository {
       .prepare("DELETE FROM relationships WHERE from_id = ? AND type = 'DEPENDS_ON'")
       .run(taskId)
     const insert = this.db.prepare(
-      "INSERT OR IGNORE INTO relationships (from_id, to_id, type) VALUES (?, ?, 'DEPENDS_ON')"
+      "INSERT OR IGNORE INTO relationships (from_id, to_id, type, valid_from, source) VALUES (?, ?, 'DEPENDS_ON', ?, 'task')"
     )
-    for (const blockerId of blockerIds) insert.run(taskId, blockerId)
+    const now = new Date().toISOString()
+    for (const blockerId of blockerIds) insert.run(taskId, blockerId, now)
   }
 
   private validateBlockedBy(taskId: string, blockerIds: string[]): void {
@@ -380,7 +381,7 @@ export class TaskRepository {
   // Dependencies backed by the relationships table
   addDependency(sourceId: string, targetId: string): void {
     this.assertNoCycle(sourceId, targetId, 'blocker')
-    this.relationships.add(sourceId, targetId, 'DEPENDS_ON')
+    this.relationships.add(sourceId, targetId, 'DEPENDS_ON', { source: 'task' })
   }
 
   removeDependency(sourceId: string, targetId: string): void {

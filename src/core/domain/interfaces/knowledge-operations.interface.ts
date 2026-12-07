@@ -8,6 +8,8 @@ import type {
   KnowledgeSource,
   KnowledgeVerifyResult,
   RegisterExistingKnowledgeInput,
+  SupersedeKnowledgeInput,
+  SupersedeKnowledgeResult,
   UpdateKnowledgeInput
 } from '../knowledge-types'
 
@@ -33,6 +35,8 @@ export interface KnowledgeOperations {
   updateKnowledge(input: UpdateKnowledgeInput): Promise<KnowledgeEntry>
   verifyKnowledge(slug: string): Promise<KnowledgeVerifyResult>
   deleteKnowledge(slug: string): Promise<{ slug: string; deletedFile: boolean }>
+  /** TASK-3906 — `newSlug` replaces `oldSlug` (SUPERSEDES edge; the old note keeps its text). */
+  supersedeKnowledge(input: SupersedeKnowledgeInput): Promise<SupersedeKnowledgeResult>
   searchKnowledge(
     query: string,
     k?: number,

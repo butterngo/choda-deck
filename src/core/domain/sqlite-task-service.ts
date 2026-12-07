@@ -55,7 +55,12 @@ import type {
   ResolveInvestigationResult,
   StartInvestigationInput
 } from './investigation-types'
-import { assertAcProof, flipAcCheckbox, type CheckAcItemInput, type CheckAcItemResult } from './lifecycle/ac-check'
+import {
+  assertAcProof,
+  flipAcCheckbox,
+  type CheckAcItemInput,
+  type CheckAcItemResult
+} from './lifecycle/ac-check'
 import {
   AmbiguousSessionError,
   NoActiveSessionError,
@@ -83,6 +88,8 @@ import type {
   KnowledgeSearchResult,
   KnowledgeVerifyResult,
   RegisterExistingKnowledgeInput,
+  SupersedeKnowledgeInput,
+  SupersedeKnowledgeResult,
   UpdateKnowledgeInput
 } from './knowledge-types'
 import type {
@@ -98,6 +105,7 @@ import type {
   CreateDocumentInput,
   UpdateDocumentInput,
   Relationship,
+  EdgeMeta,
   RelationType,
   Session,
   SessionStatus,
@@ -160,7 +168,11 @@ import type {
   ToolInvocationWindow
 } from './interfaces/tool-invocations-repository.interface'
 import type { SessionEventOperations } from './interfaces/session-event-operations.interface'
-import type { AgentMemoryOperations, MemoryWriteInput, MemoryRecallInput } from './interfaces/agent-memory-operations.interface'
+import type {
+  AgentMemoryOperations,
+  MemoryWriteInput,
+  MemoryRecallInput
+} from './interfaces/agent-memory-operations.interface'
 
 export interface SqliteTaskServiceOptions {
   // TASK-2253 — set when this service backs the HTTP remote: inbox ids become
@@ -371,7 +383,12 @@ export class SqliteTaskService
   async removeProject(id: string): Promise<RemoveProjectResult> {
     return this.projects.remove(id)
   }
-  async addWorkspace(projectId: string, id: string, label: string, cwd: string): Promise<WorkspaceRow> {
+  async addWorkspace(
+    projectId: string,
+    id: string,
+    label: string,
+    cwd: string
+  ): Promise<WorkspaceRow> {
     return this.workspaces.add(projectId, id, label, cwd)
   }
   async getWorkspace(id: string): Promise<WorkspaceRow | null> {
@@ -463,8 +480,13 @@ export class SqliteTaskService
   }
 
   // ── Relationships ──────────────────────────────────────────────────────────
-  async addRelationship(fromId: string, toId: string, type: RelationType): Promise<void> {
-    this.relationships.add(fromId, toId, type)
+  async addRelationship(
+    fromId: string,
+    toId: string,
+    type: RelationType,
+    meta?: EdgeMeta
+  ): Promise<void> {
+    this.relationships.add(fromId, toId, type, meta)
   }
   async removeRelationship(fromId: string, toId: string, type: RelationType): Promise<void> {
     this.relationships.remove(fromId, toId, type)
@@ -546,7 +568,9 @@ export class SqliteTaskService
     return this.conversations.getParticipants(conversationId)
   }
 
-  async addConversationMessage(input: CreateConversationMessageInput): Promise<ConversationMessage> {
+  async addConversationMessage(
+    input: CreateConversationMessageInput
+  ): Promise<ConversationMessage> {
     return this.conversations.addMessage(input)
   }
   async getConversationMessages(conversationId: string): Promise<ConversationMessage[]> {
@@ -564,7 +588,10 @@ export class SqliteTaskService
   async addConversationAction(input: CreateConversationActionInput): Promise<ConversationAction> {
     return this.conversations.addAction(input)
   }
-  async updateConversationAction(id: string, input: UpdateConversationActionInput): Promise<ConversationAction> {
+  async updateConversationAction(
+    id: string,
+    input: UpdateConversationActionInput
+  ): Promise<ConversationAction> {
     return this.conversations.updateAction(id, input)
   }
   async getConversationActions(conversationId: string): Promise<ConversationAction[]> {
@@ -588,7 +615,10 @@ export class SqliteTaskService
   async getConversationLinks(conversationId: string): Promise<ConversationLink[]> {
     return this.conversations.getLinks(conversationId)
   }
-  async findConversationsByLink(linkedType: ConversationLinkType, linkedId: string): Promise<Conversation[]> {
+  async findConversationsByLink(
+    linkedType: ConversationLinkType,
+    linkedId: string
+  ): Promise<Conversation[]> {
     return this.conversations.findByLink(linkedType, linkedId)
   }
 
@@ -648,7 +678,10 @@ export class SqliteTaskService
   async openConversation(input: OpenConversationInput): Promise<Conversation> {
     return this.conversationLifecycle.openConversation(input)
   }
-  async decideConversation(id: string, input: DecideConversationInput): Promise<DecideConversationResult> {
+  async decideConversation(
+    id: string,
+    input: DecideConversationInput
+  ): Promise<DecideConversationResult> {
     return this.conversationLifecycle.decideConversation(id, input)
   }
   async signoffConversation(id: string, name: string): Promise<SignoffConversationResult> {
@@ -668,7 +701,10 @@ export class SqliteTaskService
   async abandonSession(id: string, reason: string): Promise<AbandonSessionResult> {
     return this.sessionLifecycle.abandonSession(id, reason)
   }
-  async checkpointSession(id: string, input: CheckpointSessionInput): Promise<CheckpointSessionResult> {
+  async checkpointSession(
+    id: string,
+    input: CheckpointSessionInput
+  ): Promise<CheckpointSessionResult> {
     return this.sessionLifecycle.checkpointSession(id, input)
   }
   async resumeSession(id: string): Promise<ResumeSessionResult> {
@@ -724,6 +760,9 @@ export class SqliteTaskService
   async deleteKnowledge(slug: string): Promise<{ slug: string; deletedFile: boolean }> {
     return this.knowledgeService.deleteKnowledge(slug)
   }
+  async supersedeKnowledge(input: SupersedeKnowledgeInput): Promise<SupersedeKnowledgeResult> {
+    return this.knowledgeService.supersedeKnowledge(input)
+  }
   searchKnowledge(
     query: string,
     k?: number,
@@ -753,7 +792,9 @@ export class SqliteTaskService
   }
 
   // ── Session Events ─────────────────────────────────────────────────────────
-  async createSessionEvent(input: import('./task-types').CreateSessionEventInput): Promise<import('./task-types').SessionEvent> {
+  async createSessionEvent(
+    input: import('./task-types').CreateSessionEventInput
+  ): Promise<import('./task-types').SessionEvent> {
     return this.sessionEvents.create(input)
   }
 

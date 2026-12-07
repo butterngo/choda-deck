@@ -19,8 +19,19 @@ import {
 // Scalars round-trip as `key: value`; lists as a JSON array on one line
 // (`realizesTasks: ["TASK-909","TASK-910"]`) — keeps the line-oriented parser
 // simple and CRLF-safe.
-const STRUCTURED_SCALAR_KEYS = ['anchorTaskId', 'effortBand', 'status', 'affectedFeatureId'] as const
-const STRUCTURED_LIST_KEYS = ['realizesTasks', 'inWorkspaces', 'guardsCodeRefs'] as const
+const STRUCTURED_SCALAR_KEYS = [
+  'anchorTaskId',
+  'effortBand',
+  'status',
+  'affectedFeatureId',
+  'supersededBy'
+] as const
+const STRUCTURED_LIST_KEYS = [
+  'realizesTasks',
+  'inWorkspaces',
+  'guardsCodeRefs',
+  'rejectedOptions'
+] as const
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
 
@@ -80,17 +91,14 @@ export function parseFrontmatter(raw: string): ParsedNote {
 }
 
 // Returns true if the key is a known structured field (and assigns it).
-function assignStructured(
-  s: KnowledgeStructured,
-  key: string,
-  rawValue: string
-): boolean {
+function assignStructured(s: KnowledgeStructured, key: string, rawValue: string): boolean {
   if ((STRUCTURED_SCALAR_KEYS as readonly string[]).includes(key)) {
     const value = unquote(rawValue)
     if (key === 'effortBand') s.effortBand = value as EffortBand
     else if (key === 'status') s.status = value as KnowledgeStatus
     else if (key === 'anchorTaskId') s.anchorTaskId = value
     else if (key === 'affectedFeatureId') s.affectedFeatureId = value
+    else if (key === 'supersededBy') s.supersededBy = value
     return true
   }
   if ((STRUCTURED_LIST_KEYS as readonly string[]).includes(key)) {
@@ -98,6 +106,7 @@ function assignStructured(
     if (key === 'realizesTasks') s.realizesTasks = list
     else if (key === 'inWorkspaces') s.inWorkspaces = list
     else if (key === 'guardsCodeRefs') s.guardsCodeRefs = list
+    else if (key === 'rejectedOptions') s.rejectedOptions = list
     return true
   }
   return false
@@ -204,8 +213,7 @@ function validate(
   // an ADR/spike has a lifecycle status. Validate against the right vocabulary —
   // enforcing FEATURE_STATUSES on a `decision` bricked the whole entry.
   if (structured.status) {
-    const allowed: readonly string[] =
-      fm.type === 'feature' ? FEATURE_STATUSES : ENTRY_STATUSES
+    const allowed: readonly string[] = fm.type === 'feature' ? FEATURE_STATUSES : ENTRY_STATUSES
     if (!allowed.includes(structured.status)) {
       throw new FrontmatterParseError(
         `invalid status for type ${fm.type}: ${structured.status} (expected one of: ${allowed.join(', ')})`
@@ -258,6 +266,10 @@ export function serializeFrontmatter(fm: KnowledgeFrontmatter, body: string): st
     if (s.affectedFeatureId) lines.push(`affectedFeatureId: ${s.affectedFeatureId}`)
     if (s.guardsCodeRefs && s.guardsCodeRefs.length > 0) {
       lines.push(`guardsCodeRefs: ${JSON.stringify(s.guardsCodeRefs)}`)
+    }
+    if (s.supersededBy) lines.push(`supersededBy: ${s.supersededBy}`)
+    if (s.rejectedOptions && s.rejectedOptions.length > 0) {
+      lines.push(`rejectedOptions: ${JSON.stringify(s.rejectedOptions)}`)
     }
   }
   lines.push('---')

@@ -83,6 +83,10 @@ export interface KnowledgeStructured {
   affectedFeatureId?: string
   /** TASK-2341 — gotcha: code_ref slugs it guards (→ GUARDS edges). */
   guardsCodeRefs?: string[]
+  /** TASK-3906 — the slug of the note that replaced this one (set by knowledge_supersede). */
+  supersededBy?: string
+  /** TASK-3906 — decision (MADR): the options considered and rejected, one line each. */
+  rejectedOptions?: string[]
 }
 
 export interface KnowledgeFrontmatter {
@@ -210,6 +214,8 @@ export interface KnowledgeSearchHit extends KnowledgeListItem {
   score: number
   /** TASK-1622 — `distance` is past the swept no-match cut, or absent. Shown, never hidden. */
   weak: boolean
+  /** TASK-3906 — replaced by a newer note (SUPERSEDES). Never in the first 5 places unless includeHistory. */
+  superseded: boolean
   /**
    * TASK-1599 — leading prose of the entry body, so a result carries context
    * without a second fetch. Always a string; `''` when the body is empty or
@@ -231,6 +237,24 @@ export interface KnowledgeSearchFilter {
   projectId?: string
   type?: KnowledgeType
   scope?: KnowledgeScope
+  /** TASK-3906 — rank superseded notes in their plain place (default: never in the first 5). */
+  includeHistory?: boolean
+}
+
+/** TASK-3906 — input of knowledge_supersede: `newSlug` replaces `oldSlug`. */
+export interface SupersedeKnowledgeInput {
+  newSlug: string
+  oldSlug: string
+  source: 'session' | 'task' | 'user'
+}
+
+export interface SupersedeKnowledgeResult {
+  newSlug: string
+  oldSlug: string
+  validFrom: string
+  source: string
+  /** Outgoing edges of the old note that were ended (valid_to set). */
+  closedEdges: number
 }
 
 export interface KnowledgeSearchResult {

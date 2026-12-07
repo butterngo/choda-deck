@@ -1,12 +1,6 @@
 // Task management types — pure types, zero runtime dependencies
 
-export type TaskStatus =
-  | 'TODO'
-  | 'READY'
-  | 'IN-PROGRESS'
-  | 'IMPLEMENTED'
-  | 'DONE'
-  | 'CANCELLED'
+export type TaskStatus = 'TODO' | 'READY' | 'IN-PROGRESS' | 'IMPLEMENTED' | 'DONE' | 'CANCELLED'
 export type TaskPriority = 'critical' | 'high' | 'medium' | 'low'
 // ADR-NNN Pillar 3 graph edges. The first four are the original task/tech edges;
 // the last five are TASK-992's first-class knowledge-graph edges, all stored in
@@ -25,6 +19,21 @@ export type RelationType =
   | 'INTEGRATES_WITH'
   // TASK-2341: gotcha slug → code_ref slug it guards; session_start surfaces it.
   | 'GUARDS'
+  // TASK-3906: newer note → the note it replaces. The old note keeps its text;
+  // search hides it unless includeHistory.
+  | 'SUPERSEDES'
+
+/** TASK-3906 — who or what wrote an edge. 'legacy' = written before edges were stamped. */
+export type EdgeSource = 'session' | 'task' | 'user' | 'system' | 'legacy'
+
+export const EDGE_SOURCES: readonly EdgeSource[] = ['session', 'task', 'user', 'system', 'legacy']
+
+export interface EdgeMeta {
+  source?: EdgeSource
+  confidence?: number | null
+  /** ISO timestamp; defaults to now. */
+  validFrom?: string
+}
 export type DocumentType = 'adr' | 'guide' | 'spec' | 'note' | 'research'
 
 export const TASK_STATUSES: TaskStatus[] = [
@@ -155,7 +164,9 @@ export class TaskBlockedError extends Error {
   readonly taskId: string
   constructor(taskId: string, blockers: TaskBlocker[]) {
     const lines = blockers.map((b) => `  - ${b.id} [${b.type}, ${b.status}] ${b.title}`)
-    super(`Task ${taskId} cannot be marked DONE — ${blockers.length} blocker(s) not done:\n${lines.join('\n')}`)
+    super(
+      `Task ${taskId} cannot be marked DONE — ${blockers.length} blocker(s) not done:\n${lines.join('\n')}`
+    )
     this.name = 'TaskBlockedError'
     this.taskId = taskId
     this.blockers = blockers

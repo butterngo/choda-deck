@@ -43,7 +43,9 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
               commitSha: z
                 .string()
                 .optional()
-                .describe('Pin SHA. Omit to auto-capture current HEAD (the call fails if git cannot resolve HEAD — it never writes an empty SHA).')
+                .describe(
+                  'Pin SHA. Omit to auto-capture current HEAD (the call fails if git cannot resolve HEAD — it never writes an empty SHA).'
+                )
             })
           )
           .optional()
@@ -51,7 +53,10 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
         slug: z.string().optional().describe('Override auto-derived slug'),
         structured: z
           .object({
-            anchorTaskId: z.string().optional().describe('feature: epic-shape task it was promoted from'),
+            anchorTaskId: z
+              .string()
+              .optional()
+              .describe('feature: epic-shape task it was promoted from'),
             realizesTasks: z
               .array(z.string())
               .optional()
@@ -72,8 +77,12 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
             guardsCodeRefs: z
               .array(z.string())
               .optional()
+              .describe('gotcha: code_ref slugs it guards — session_start surfaces it (TASK-2341)'),
+            rejectedOptions: z
+              .array(z.string())
+              .optional()
               .describe(
-                'gotcha: code_ref slugs it guards — session_start surfaces it (TASK-2341)'
+                'decision (MADR): options considered and rejected, one line each (TASK-3906)'
               )
           })
           .optional()
@@ -169,7 +178,10 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
         'Edit a knowledge entry — replace body and/or refs. A body-only edit keeps the existing ref pins and lastVerifiedAt — an edit is not a verification. Only knowledge_verify, or passing refs here, moves pins and lastVerifiedAt. At least one of body/refs must be provided. Frontmatter fields (title, type, scope) are immutable — delete + re-create to change them.',
       inputSchema: {
         slug: z.string().describe('Slug of the entry to update'),
-        body: z.string().optional().describe('New markdown body (no frontmatter). Omit to keep existing.'),
+        body: z
+          .string()
+          .optional()
+          .describe('New markdown body (no frontmatter). Omit to keep existing.'),
         refs: z
           .array(
             z.object({
@@ -177,15 +189,16 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
               commitSha: z
                 .string()
                 .optional()
-                .describe('Pin SHA. Omit to auto-capture current HEAD (the call fails if git cannot resolve HEAD — it never writes an empty SHA).')
+                .describe(
+                  'Pin SHA. Omit to auto-capture current HEAD (the call fails if git cannot resolve HEAD — it never writes an empty SHA).'
+                )
             })
           )
           .optional()
           .describe('Replace refs[]. Omit to re-pin existing refs to HEAD.')
       }
     },
-    async ({ slug, body, refs }) =>
-      textResponse(await svc.updateKnowledge({ slug, body, refs }))
+    async ({ slug, body, refs }) => textResponse(await svc.updateKnowledge({ slug, body, refs }))
   )
 
   server.registerTool(
@@ -228,10 +241,36 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
           .describe('Max results (default 5, max 50)'),
         projectId: z.string().optional().describe('Only entries of this project'),
         type: z.enum(TYPE_ENUM).optional().describe('Only entries of this type'),
-        scope: z.enum(SCOPE_ENUM).optional().describe('Only entries of this scope')
+        scope: z.enum(SCOPE_ENUM).optional().describe('Only entries of this scope'),
+        includeHistory: z
+          .boolean()
+          .optional()
+          .describe(
+            'Also return notes replaced by a newer one (SUPERSEDES). Default false: a superseded note never takes one of the first 5 places (TASK-3906).'
+          )
       }
     },
-    async ({ query, topK, projectId, type, scope }) =>
-      textResponse(await svc.searchKnowledge(query, topK ?? 5, { projectId, type, scope }))
+    async ({ query, topK, projectId, type, scope, includeHistory }) =>
+      textResponse(
+        await svc.searchKnowledge(query, topK ?? 5, { projectId, type, scope, includeHistory })
+      )
+  )
+
+  server.registerTool(
+    'knowledge_supersede',
+    {
+      description:
+        'Record that one knowledge entry replaces another (TASK-3906). Supersede, never delete: writes a SUPERSEDES edge newSlug → oldSlug stamped with valid_from and source, ends the other outgoing edges of the old entry (valid_to), and sets status: superseded + supersededBy on the old file, keeping its text. knowledge_search then never ranks the old entry in the first 5 places unless includeHistory is true.',
+      inputSchema: {
+        newSlug: z.string().describe('The current entry'),
+        oldSlug: z.string().describe('The entry it replaces'),
+        source: z
+          .enum(['session', 'task', 'user'])
+          .optional()
+          .describe('Who/what decided it (default user)')
+      }
+    },
+    async ({ newSlug, oldSlug, source }) =>
+      textResponse(await svc.supersedeKnowledge({ newSlug, oldSlug, source: source ?? 'user' }))
   )
 }

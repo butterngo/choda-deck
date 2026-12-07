@@ -76,7 +76,7 @@ export async function linkFeature(
   }
   for (const slug of others) await svc.removeRelationship(taskId, slug, 'REALIZES')
   // addRelationship is INSERT OR IGNORE, so linking the same pair twice leaves one edge.
-  await svc.addRelationship(taskId, featureSlug, 'REALIZES')
+  await svc.addRelationship(taskId, featureSlug, 'REALIZES', { source: 'user' })
   return { taskId, featureSlug, replaced: others[0] ?? null }
 }
 
@@ -99,7 +99,8 @@ export const register = (server: InstrumentedServer, svc: FeatureLinkDeps): void
       try {
         return textResponse(await linkFeature(svc, { taskId, featureSlug, replace }))
       } catch (e) {
-        if (e instanceof FeatureLinkError) return textResponse({ error: e.code, message: e.message })
+        if (e instanceof FeatureLinkError)
+          return textResponse({ error: e.code, message: e.message })
         throw e
       }
     }

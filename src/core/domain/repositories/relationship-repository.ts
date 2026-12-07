@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import type { Relationship, RelationType } from '../task-types'
+import type { EdgeMeta, Relationship, RelationType } from '../task-types'
 
 function rowToRelationship(row: { from_id: string; to_id: string; type: string }): Relationship {
   return { fromId: row.from_id, toId: row.to_id, type: row.type as RelationType }
@@ -8,10 +8,72 @@ function rowToRelationship(row: { from_id: string; to_id: string; type: string }
 export class RelationshipRepository {
   constructor(private readonly db: Database.Database) {}
 
-  add(fromId: string, toId: string, type: RelationType): void {
+  // TASK-3906 — every write stamps valid_from and source. A caller that names
+  // no source is 'system' (code acting on its own); tools pass 'user', session
+  // flows 'session', task writes 'task'.
+  add(fromId: string, toId: string, type: RelationType, meta: EdgeMeta = {}): void {
     this.db
-      .prepare('INSERT OR IGNORE INTO relationships (from_id, to_id, type) VALUES (?, ?, ?)')
-      .run(fromId, toId, type)
+      .prepare(
+        'INSERT OR IGNORE INTO relationships (from_id, to_id, type, valid_from, source, confidence) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+      .run(
+        fromId,
+        toId,
+        type,
+        meta.validFrom ?? new Date().toISOString(),
+        meta.source ?? 'system',
+        meta.confidence ?? null
+      )
+  }
+
+  /** TASK-3906 — end every still-current outgoing edge of a node, except SUPERSEDES chains. */
+  closeOutgoing(fromId: string, validTo: string): number {
+    return this.db
+      .prepare(
+        "UPDATE relationships SET valid_to = ? WHERE from_id = ? AND valid_to IS NULL AND type <> 'SUPERSEDES'"
+      )
+      .run(validTo, fromId).changes
+  }
+
+  /** TASK-3906 — slugs replaced by a still-current SUPERSEDES edge. */
+  supersededIds(): Set<string> {
+    const rows = this.db
+      .prepare("SELECT to_id FROM relationships WHERE type = 'SUPERSEDES' AND valid_to IS NULL")
+      .all() as Array<{ to_id: string }>
+    return new Set(rows.map((r) => r.to_id))
+  }
+
+  /** TASK-3906 — the validity columns of one edge, or null. */
+  getEdge(
+    fromId: string,
+    toId: string,
+    type: RelationType
+  ): {
+    validFrom: string | null
+    validTo: string | null
+    source: string | null
+    confidence: number | null
+  } | null {
+    const row = this.db
+      .prepare(
+        'SELECT valid_from, valid_to, source, confidence FROM relationships WHERE from_id = ? AND to_id = ? AND type = ?'
+      )
+      .get(fromId, toId, type) as
+      | {
+          valid_from: string | null
+          valid_to: string | null
+          source: string | null
+          confidence: number | null
+        }
+      | undefined
+    return row
+      ? {
+          validFrom: row.valid_from,
+          validTo: row.valid_to,
+          source: row.source,
+          confidence: row.confidence
+        }
+      : null
   }
 
   remove(fromId: string, toId: string, type: RelationType): void {

@@ -51,6 +51,7 @@ export function initSchema(db: Database.Database): void {
   createM1Tables(db)
   createM2Tables(db)
   createInvestigationTables(db)
+  migrateRelationshipValidity(db)
   // TASK-2759 — the two assistant chat tables are no longer created here:
   // chats live in the assistant service's own assistant.db. Existing tables are
   // deliberately not dropped; they are that service's one-time migration source.
@@ -160,6 +161,54 @@ function createCoreTables(db: Database.Database): void {
   `)
 }
 
+// TASK-3906 (goal TASK-3904, company brain phase 1) — every edge carries when it
+// became true (valid_from), when it stopped (valid_to, NULL = still current), who
+// or what wrote it (source: session | task | user | system | legacy) and an
+// optional confidence. Additive only: the (from_id, to_id, type) key and every
+// existing row stay as they are. Rows that predate the columns are stamped once
+// with source 'legacy' and valid_from = the creation time of their from node
+// (task, then knowledge entry), else of their to node, else the migration time.
+// Only SUPERSEDES uses valid_to today; other types just record the stamp.
+// SQLite only, like TASK-3635: the sync apply paths keep only the target's real
+// columns, so Postgres needs no change until a remote reader wants them.
+export function migrateRelationshipValidity(db: Database.Database): void {
+  for (const col of ['valid_from TEXT', 'valid_to TEXT', 'source TEXT', 'confidence REAL']) {
+    try {
+      db.exec(`ALTER TABLE relationships ADD COLUMN ${col}`)
+    } catch {
+      /* exists */
+    }
+  }
+  db.exec(`
+    UPDATE relationships
+    SET valid_from = COALESCE(
+          (SELECT created_at FROM tasks WHERE id = relationships.from_id),
+          (SELECT created_at FROM knowledge_index WHERE slug = relationships.from_id),
+          (SELECT created_at FROM tasks WHERE id = relationships.to_id),
+          (SELECT created_at FROM knowledge_index WHERE slug = relationships.to_id),
+          strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        ),
+        source = 'legacy'
+    WHERE valid_from IS NULL AND source IS NULL
+  `)
+  // Any writer that does not stamp the edge itself (a raw INSERT, a sync import
+  // from a backend without the columns) still gets valid_from + source.
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS relationships_stamp_validity
+    AFTER INSERT ON relationships
+    WHEN NEW.valid_from IS NULL OR NEW.source IS NULL
+    BEGIN
+      UPDATE relationships
+      SET valid_from = COALESCE(NEW.valid_from, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          source = COALESCE(NEW.source, 'system')
+      WHERE rowid = NEW.rowid;
+    END
+  `)
+  db.exec(
+    "CREATE INDEX IF NOT EXISTS idx_relationships_supersedes ON relationships(to_id) WHERE type = 'SUPERSEDES'"
+  )
+}
+
 function runLegacyMigrations(db: Database.Database): void {
   db.exec('DROP TABLE IF EXISTS epics')
   db.exec('DROP TABLE IF EXISTS task_dependencies')
@@ -265,9 +314,7 @@ function runLegacyMigrations(db: Database.Database): void {
   } catch {
     /* exists */
   }
-  db.exec(
-    'CREATE INDEX IF NOT EXISTS idx_workspaces_active ON workspaces(project_id, archived_at)'
-  )
+  db.exec('CREATE INDEX IF NOT EXISTS idx_workspaces_active ON workspaces(project_id, archived_at)')
 
   // TASK-2200: the organisation a project belongs to (nullable, additive)
   try {
@@ -282,7 +329,6 @@ function runLegacyMigrations(db: Database.Database): void {
   } catch {
     /* exists */
   }
-
 
   // Global counter table — replaces per-project counters.
   // IDs (TASK-NNN, INBOX-NNN) must be globally unique because PKs are single column.
@@ -447,9 +493,7 @@ function migrateConversationSchemaNarrowing(db: Database.Database): void {
   // Step 1: signed_off_json (additive).
   if (!convColNames.has('signed_off_json')) {
     try {
-      db.exec(
-        "ALTER TABLE conversations ADD COLUMN signed_off_json TEXT NOT NULL DEFAULT '[]'"
-      )
+      db.exec("ALTER TABLE conversations ADD COLUMN signed_off_json TEXT NOT NULL DEFAULT '[]'")
     } catch {
       /* exists */
     }
@@ -486,9 +530,11 @@ function migrateConversationSchemaNarrowing(db: Database.Database): void {
 
   // Step 4: conversations table — drop closed_at + narrow CHECK via recreate.
   const conversationsSql =
-    (db
-      .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='conversations'")
-      .get() as { sql?: string } | undefined)?.sql ?? ''
+    (
+      db
+        .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='conversations'")
+        .get() as { sql?: string } | undefined
+    )?.sql ?? ''
   const needsConvRecreate =
     convColNames.has('closed_at') ||
     !/CHECK\s*\(\s*status\s+IN\s*\(\s*'open'\s*,\s*'decided'\s*\)\s*\)/i.test(conversationsSql)

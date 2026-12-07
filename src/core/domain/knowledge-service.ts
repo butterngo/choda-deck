@@ -24,11 +24,13 @@ import type {
   KnowledgeSearchResult,
   KnowledgeVerifyResult,
   RegisterExistingKnowledgeInput,
+  SupersedeKnowledgeInput,
+  SupersedeKnowledgeResult,
   UpdateKnowledgeInput
 } from './knowledge-types'
 import type { KnowledgeOperations } from './interfaces/knowledge-operations.interface'
 import type { EmbeddingProvider } from './embedding/embedding-provider.interface'
-import type { RelationType } from './task-types'
+import type { EdgeMeta, RelationType } from './task-types'
 
 // TASK-1599 — cap for search-result excerpts. Long enough for two rendered
 // lines in the companion, short enough that a 50-hit response stays small.
@@ -67,7 +69,11 @@ export interface KnowledgeWorkspacePort {
  * is optional so the stdio-only graph stays absent from the PG knowledge path.
  */
 export interface KnowledgeEdgePort {
-  add(fromId: string, toId: string, type: RelationType): Awaitable<void>
+  add(fromId: string, toId: string, type: RelationType, meta?: EdgeMeta): Awaitable<void>
+  /** TASK-3906 — optional: backends without edge validity cannot supersede or hide history. */
+  closeOutgoing?(fromId: string, validTo: string): Awaitable<number>
+  supersededIds?(): Awaitable<Set<string>>
+  getFrom?(fromId: string, type?: RelationType): Awaitable<{ toId: string }[]>
 }
 
 /**
@@ -128,6 +134,19 @@ const FUSION_DEPTH = 50
 // re-sweep when it grows.
 const LEXICAL_WEIGHT = 0.5
 const LEXICAL_DEPTH = 3
+
+/** TASK-3906 — places a superseded note can never take in a default search. */
+export const HISTORY_FLOOR = 5
+
+/** Current entries keep their order and fill the first HISTORY_FLOOR places; history follows them. */
+export function demoteHistory<T extends { slug: string }>(
+  ranked: T[],
+  isHistory: (slug: string) => boolean
+): T[] {
+  const current = ranked.filter((r) => !isHistory(r.slug))
+  const history = ranked.filter((r) => isHistory(r.slug))
+  return [...current.slice(0, HISTORY_FLOOR), ...history, ...current.slice(HISTORY_FLOOR)]
+}
 
 export class KnowledgeNotFoundError extends Error {
   constructor(slug: string) {
@@ -200,7 +219,10 @@ export class KnowledgeService implements KnowledgeOperations {
     const slug = input.slug ?? slugify(input.title)
     if (!slug) throw new KnowledgeValidationError('cannot derive slug from title')
     if (await this.knowledge.get(slug)) {
-      throw new KnowledgeConflictError(slug, 'slug already exists; pass an explicit slug to disambiguate')
+      throw new KnowledgeConflictError(
+        slug,
+        'slug already exists; pass an explicit slug to disambiguate'
+      )
     }
 
     const stalenessCwd = workspaceCwd ?? project.cwd
@@ -282,17 +304,17 @@ export class KnowledgeService implements KnowledgeOperations {
     if (!this.edges || !structured) return
     if (type === 'feature') {
       for (const taskId of structured.realizesTasks ?? []) {
-        await this.edges.add(taskId, slug, 'REALIZES')
+        await this.edges.add(taskId, slug, 'REALIZES', { source: 'user' })
       }
       for (const ws of structured.inWorkspaces ?? []) {
-        await this.edges.add(slug, ws, 'IN')
+        await this.edges.add(slug, ws, 'IN', { source: 'user' })
       }
     } else if (type === 'gotcha') {
       if (structured.affectedFeatureId) {
-        await this.edges.add(slug, structured.affectedFeatureId, 'ABOUT')
+        await this.edges.add(slug, structured.affectedFeatureId, 'ABOUT', { source: 'user' })
       }
       for (const codeRef of structured.guardsCodeRefs ?? []) {
-        await this.edges.add(slug, codeRef, 'GUARDS')
+        await this.edges.add(slug, codeRef, 'GUARDS', { source: 'user' })
       }
     }
   }
@@ -356,7 +378,10 @@ export class KnowledgeService implements KnowledgeOperations {
     }
   }
 
-  private async resolveWorkspaceCwd(projectId: string, workspaceId?: string): Promise<string | null> {
+  private async resolveWorkspaceCwd(
+    projectId: string,
+    workspaceId?: string
+  ): Promise<string | null> {
     if (!workspaceId) return null
     if (!this.workspaces) {
       throw new KnowledgeValidationError(
@@ -429,7 +454,10 @@ export class KnowledgeService implements KnowledgeOperations {
     }))
   }
 
-  private async resolveStalenessCwd(projectId: string, workspaceId: string | null): Promise<string> {
+  private async resolveStalenessCwd(
+    projectId: string,
+    workspaceId: string | null
+  ): Promise<string> {
     if (workspaceId && this.workspaces) {
       const ws = await this.workspaces.get(workspaceId)
       if (ws?.cwd) return ws.cwd
@@ -506,9 +534,7 @@ export class KnowledgeService implements KnowledgeOperations {
       ? this.materializeRefs(inputRefs, stalenessCwd, scope)
       : existing.frontmatter.refs
 
-    const lastVerifiedAt = refsChanged
-      ? toIsoDate(this.now())
-      : existing.frontmatter.lastVerifiedAt
+    const lastVerifiedAt = refsChanged ? toIsoDate(this.now()) : existing.frontmatter.lastVerifiedAt
     const updatedFm: KnowledgeFrontmatter = {
       ...existing.frontmatter,
       refs: newRefs,
@@ -566,7 +592,13 @@ export class KnowledgeService implements KnowledgeOperations {
       commitSha: r.commitSha,
       commitsSince: 0
     }))
-    return { slug, refs: staleness, isStale: false, stalenessUnknown: false, lastVerifiedAt: isoDate }
+    return {
+      slug,
+      refs: staleness,
+      isStale: false,
+      stalenessUnknown: false,
+      lastVerifiedAt: isoDate
+    }
   }
 
   // TASK-988: structured-field validation for the first-class types. A gotcha's
@@ -598,9 +630,7 @@ export class KnowledgeService implements KnowledgeOperations {
     }
     if (!input.title.trim()) throw new KnowledgeValidationError('title required')
     if (input.scope === 'cross' && !this.contentRoot) {
-      throw new KnowledgeValidationError(
-        'CHODA_CONTENT_ROOT not set — required for scope=cross'
-      )
+      throw new KnowledgeValidationError('CHODA_CONTENT_ROOT not set — required for scope=cross')
     }
   }
 
@@ -720,7 +750,9 @@ export class KnowledgeService implements KnowledgeOperations {
       }
       if (anyUnknown) {
         lines.push('')
-        lines.push('✱ refs changed since pinned · ? staleness unknown (ref unpinned, or git could not be run)')
+        lines.push(
+          '✱ refs changed since pinned · ? staleness unknown (ref unpinned, or git could not be run)'
+        )
       }
     }
     lines.push('')
@@ -744,7 +776,10 @@ export class KnowledgeService implements KnowledgeOperations {
   // mismatched pairing that flips the ✱ flag incorrectly. Every project-scope
   // entry's file lives at `<cwd>/docs/knowledge/<slug>.md` (resolveFilePath),
   // so the entry's own cwd is always derivable from its filePath directly.
-  private entryStaleFlag(row: KnowledgeIndexRow, frontmatter: KnowledgeFrontmatter | null): '✱' | '?' | '' {
+  private entryStaleFlag(
+    row: KnowledgeIndexRow,
+    frontmatter: KnowledgeFrontmatter | null
+  ): '✱' | '?' | '' {
     if (!frontmatter) return ''
     const ownCwd = path.dirname(path.dirname(path.dirname(row.filePath)))
     const verdict = stalenessVerdict(this.computeStaleness(frontmatter.refs, ownCwd, row.scope))
@@ -816,10 +851,17 @@ export class KnowledgeService implements KnowledgeOperations {
     const lexical = this.lexicalIndex
       ? await this.lexicalIndex.search(query, LEXICAL_DEPTH, filter)
       : []
-    const fused = rrfFuse([vectorHits.map((h) => h.slug), lexical], [1, LEXICAL_WEIGHT]).slice(
-      0,
-      Math.max(1, k)
-    )
+    // TASK-3906 — a note replaced by a current SUPERSEDES edge is history. It
+    // never takes one of the first HISTORY_FLOOR places: current notes fill
+    // them, and history follows, so the current note takes the old one's place
+    // while an exact lookup of an old identifier can still reach it further
+    // down. includeHistory keeps the plain fused order.
+    const superseded = !this.edges?.supersededIds
+      ? new Set<string>()
+      : await this.edges.supersededIds()
+    const all = rrfFuse([vectorHits.map((h) => h.slug), lexical], [1, LEXICAL_WEIGHT])
+    const ordered = filter.includeHistory ? all : demoteHistory(all, (slug) => superseded.has(slug))
+    const fused = ordered.slice(0, Math.max(1, k))
     const distance = new Map(vectorHits.map((h) => [h.slug, h.distance]))
     const missing = fused.map((f) => f.slug).filter((s) => !distance.has(s))
     for (const [s, d] of await this.embeddingStore.distancesFor(vec, missing)) distance.set(s, d)
@@ -851,6 +893,7 @@ export class KnowledgeService implements KnowledgeOperations {
           distance: d,
           score: h.score,
           weak: d === null || d > NO_MATCH_DISTANCE,
+          superseded: superseded.has(row.slug),
           excerpt: this.excerptOf(row.filePath)
         }
       })
@@ -862,6 +905,48 @@ export class KnowledgeService implements KnowledgeOperations {
       noConfidentMatch: !hasConfidentMatch(signals),
       ...signals
     }
+  }
+
+  /**
+   * TASK-3906 — `newSlug` replaces `oldSlug`. Supersede, never delete: the old
+   * note keeps its text and gains `status: superseded` + `supersededBy`; a
+   * SUPERSEDES edge (new → old) records when (valid_from) and who (source); the
+   * old note's own outgoing edges end (valid_to = now). Search then hides the
+   * old note unless includeHistory.
+   */
+  async supersedeKnowledge(input: SupersedeKnowledgeInput): Promise<SupersedeKnowledgeResult> {
+    const { newSlug, oldSlug, source } = input
+    if (!this.edges?.closeOutgoing || !this.edges.getFrom) {
+      throw new KnowledgeValidationError('knowledge_supersede needs the local SQLite edge store')
+    }
+    if (newSlug === oldSlug) throw new KnowledgeValidationError('a note cannot supersede itself')
+    const [newRow, oldRow] = await Promise.all([
+      this.knowledge.get(newSlug),
+      this.knowledge.get(oldSlug)
+    ])
+    if (!newRow) throw new KnowledgeNotFoundError(newSlug)
+    if (!oldRow) throw new KnowledgeNotFoundError(oldSlug)
+    const back = await this.edges.getFrom(oldSlug, 'SUPERSEDES')
+    if (back.some((e) => e.toId === newSlug)) {
+      throw new KnowledgeValidationError(
+        `${oldSlug} already supersedes ${newSlug} — that would be a cycle`
+      )
+    }
+    const validFrom = this.now().toISOString()
+    await this.edges.add(newSlug, oldSlug, 'SUPERSEDES', { source, validFrom })
+    const closedEdges = await this.edges.closeOutgoing(oldSlug, validFrom)
+    if (fs.existsSync(oldRow.filePath)) {
+      const { frontmatter, body } = parseFrontmatter(fs.readFileSync(oldRow.filePath, 'utf8'))
+      const structured = { ...(frontmatter.structured ?? {}), supersededBy: newSlug }
+      // A feature's status vocabulary has no 'superseded'; its supersededBy says it.
+      if (frontmatter.type !== 'feature') structured.status = 'superseded'
+      fs.writeFileSync(
+        oldRow.filePath,
+        serializeFrontmatter({ ...frontmatter, structured }, body),
+        'utf8'
+      )
+    }
+    return { newSlug, oldSlug, validFrom, source, closedEdges }
   }
 
   // Fire-and-forget embed. Failures log a warning but never reject — the row
@@ -890,10 +975,7 @@ export class KnowledgeService implements KnowledgeOperations {
           embeddingTextHash(chunks)
         )
       } catch (err) {
-        console.warn(
-          `[choda-deck] embed failed for knowledge ${slug}:`,
-          (err as Error).message
-        )
+        console.warn(`[choda-deck] embed failed for knowledge ${slug}:`, (err as Error).message)
       }
     })()
   }
