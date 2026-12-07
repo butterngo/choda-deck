@@ -23,6 +23,18 @@ export type RelationType =
   // search hides it unless includeHistory.
   | 'SUPERSEDES'
 
+/** TASK-3907 — one node reached by graph_neighborhood. */
+export interface NeighborhoodNode {
+  nodeId: string
+  /** Hops from the start node (1 or 2). */
+  depth: number
+  /** The node the edge was walked from. */
+  via: string
+  edgeType: RelationType
+  /** 'out' = via → node, 'in' = node → via. */
+  direction: 'out' | 'in'
+}
+
 /** TASK-3906 — who or what wrote an edge. 'legacy' = written before edges were stamped. */
 export type EdgeSource = 'session' | 'task' | 'user' | 'system' | 'legacy'
 

@@ -31,8 +31,13 @@ export const KNOWLEDGE_HELP = `knowledge eval [--fixture <path>] [--perturb reve
   --fixture   query set (default ${DEFAULT_FIXTURE}, relative to cwd)
   --perturb   reverse = reverse every result list; MRR must drop (proves the
               harness can fail)
+  --graph-expand  follow one edge from the top hits (knowledge_search graphExpand)
   --sweep     print each query's no-match signals and the false-positive /
               false-negative count of every cut (TASK-1622)
+knowledge context-eval [--fixture <path>] [--runs N]
+  Replay historical tasks through knowledge_context (TASK-3907) as of each
+  task's creation, without the cited answer, and print hit x/n, pack tokens
+  and p95 latency (fixture default docs/knowledge-eval/context-tasks.json).
 knowledge backfill
   Embed every knowledge row whose vector is missing, from another provider,
   or from text that no longer matches its file. Rows whose file is gone are
@@ -86,9 +91,11 @@ export async function knowledgeEvalCommand(
   let fixturePath = DEFAULT_FIXTURE
   let perturb: EvalPerturb = 'none'
   let sweep = false
+  let graphExpand = false
   for (let i = 0; i < args.length; i++) {
     const a = args[i]
     if (a === '--sweep') sweep = true
+    else if (a === '--graph-expand') graphExpand = true
     else if (a === '--fixture' && args[i + 1]) fixturePath = args[++i]
     else if (a === '--perturb' && args[i + 1] === 'reverse') {
       perturb = 'reverse'
@@ -130,7 +137,11 @@ export async function knowledgeEvalCommand(
     io.out(formatSweep(rows))
     return 0
   }
-  io.out(formatReport(await runEval(fixture, deps.search, perturb)))
+  const search: EvalSearch = graphExpand
+    ? (query, k) => deps.search(query, k, { graphExpand: true })
+    : deps.search
+  if (graphExpand) io.out('mode: graph-expand (TASK-3907)\n')
+  io.out(formatReport(await runEval(fixture, search, perturb)))
   return 0
 }
 
@@ -147,6 +158,19 @@ export async function dispatchKnowledge(sub: string | undefined, args: string[])
     const { knowledgeCheckCommand } = await import('./knowledge-check-command')
     return knowledgeCheckCommand(args, io)
   }
+  if (sub === 'context-eval') {
+    const { knowledgeContextEvalCommand } = await import('./knowledge-context-eval-command')
+    const { createCliServices } = await import('./service-factory')
+    const { svc } = await createCliServices()
+    try {
+      return await knowledgeContextEvalCommand(args, io, {
+        build: (input) => svc.getKnowledgeContext(input),
+        createdAt: async (id) => (await svc.getTask(id))?.createdAt ?? null
+      })
+    } finally {
+      await svc.close()
+    }
+  }
   if (sub !== 'eval') {
     io.err(
       `error: unknown knowledge subcommand "${sub ?? ''}" — use "knowledge eval", "knowledge backfill" or "knowledge check"\n\n${KNOWLEDGE_HELP}`
@@ -157,8 +181,8 @@ export async function dispatchKnowledge(sub: string | undefined, args: string[])
   const { svc } = await createCliServices()
   try {
     return await knowledgeEvalCommand(args, io, {
-      search: async (query, k) => {
-        const r = await svc.searchKnowledge(query, k)
+      search: async (query, k, opts) => {
+        const r = await svc.searchKnowledge(query, k, { graphExpand: opts?.graphExpand })
         return r.results.map((h) => ({ slug: h.slug, distance: h.distance }))
       },
       lookup: async (slug) => {

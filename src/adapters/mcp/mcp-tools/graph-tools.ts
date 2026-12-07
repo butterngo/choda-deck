@@ -19,7 +19,8 @@ const EDGE_TYPE_ENUM = [
   'PINS',
   'IN',
   'INTEGRATES_WITH',
-  'GUARDS'
+  'GUARDS',
+  'SUPERSEDES'
 ] as const
 
 // TASK-992 (ADR-NNN unified knowledge graph) — directional edge query over the
@@ -32,7 +33,9 @@ export const register = (server: InstrumentedServer, svc: RelationshipOperations
       description:
         'Query first-class knowledge-graph edges on any node (task ID, feature/gotcha slug, workspace ID, code_ref slug). direction "out" = edges FROM the node, "in" = edges pointing AT it, "both" = either. Examples: which tasks realize a feature → {nodeId:"feature-x", type:"REALIZES", direction:"in"}; which workspaces a feature is in → {nodeId:"feature-x", type:"IN", direction:"out"}; which gotchas are about it → {nodeId:"feature-x", type:"ABOUT", direction:"in"}.',
       inputSchema: {
-        nodeId: z.string().describe('Node identity: TASK-NNN, knowledge slug, workspace ID, or code_ref slug'),
+        nodeId: z
+          .string()
+          .describe('Node identity: TASK-NNN, knowledge slug, workspace ID, or code_ref slug'),
         type: z
           .enum(EDGE_TYPE_ENUM)
           .optional()
@@ -57,5 +60,27 @@ export const register = (server: InstrumentedServer, svc: RelationshipOperations
       }
       return textResponse(edges)
     }
+  )
+
+  server.registerTool(
+    'graph_neighborhood',
+    {
+      description:
+        'Every node within 1 or 2 hops of a node, over current edges in either direction (TASK-3907). Each result names the hop count, the node it was reached from, the edge type and its direction. Example: the gotchas about the feature a task realizes → {nodeId:"TASK-123", depth:2, edgeTypes:["REALIZES","ABOUT"]}.',
+      inputSchema: {
+        nodeId: z
+          .string()
+          .describe('Start node: TASK-NNN, knowledge slug, workspace ID or code_ref slug'),
+        depth: z.number().int().min(1).max(2).optional().describe('Hops, 1 or 2 (default 2)'),
+        edgeTypes: z
+          .array(z.enum(EDGE_TYPE_ENUM))
+          .optional()
+          .describe('Walk only these edge types (default all)')
+      }
+    },
+    async ({ nodeId, depth, edgeTypes }) =>
+      textResponse(
+        await svc.getNeighborhood(nodeId, depth ?? 2, edgeTypes as RelationType[] | undefined)
+      )
   )
 }

@@ -4,7 +4,13 @@ import { textResponse } from './types'
 import { buildProjectContext, type ProjectContextDeps } from './project-context-builder'
 import { loadMcpRules } from '../rules/mcp-rules-loader'
 import { LifecycleError } from '../../../core/domain/lifecycle/errors'
-import type { Session, SessionCheckpoint, SessionHandoff, Task, TaskStatus } from '../../../core/domain/task-types'
+import type {
+  Session,
+  SessionCheckpoint,
+  SessionHandoff,
+  Task,
+  TaskStatus
+} from '../../../core/domain/task-types'
 import type { ProjectOperations } from '../../../core/domain/interfaces/project-repository.interface'
 import type { WorkspaceOperations } from '../../../core/domain/interfaces/workspace-repository.interface'
 import type { SessionOperations } from '../../../core/domain/interfaces/session-repository.interface'
@@ -25,13 +31,15 @@ import { TranscriptOpsImpl, type TranscriptOps } from '../../../core/domain/sess
 // Workspaces support N parallel active sessions (TASK-526).
 // Status set: 'active' | 'completed' — no auto-abandon on session_start.
 
+import type { KnowledgeContextOperations } from '../../../core/domain/knowledge-context'
 export type SessionToolsDeps = ProjectOperations &
   WorkspaceOperations &
   SessionOperations &
   TaskOperations &
   InboxOperations &
   SessionLifecycleOperations &
-  ProjectContextDeps
+  ProjectContextDeps &
+  Partial<KnowledgeContextOperations>
 
 // ADR-028 — structured session-summary payload. FE base fields are required when
 // `summary` is provided; BE extension fields are optional. Server validates server-side;
@@ -132,9 +140,7 @@ const handoffInputSchema = {
     )
 }
 
-async function tryLifecycle<T>(
-  fn: () => T | Promise<T>
-): Promise<ReturnType<typeof textResponse>> {
+async function tryLifecycle<T>(fn: () => T | Promise<T>): Promise<ReturnType<typeof textResponse>> {
   try {
     return textResponse(await fn())
   } catch (e) {
@@ -155,7 +161,8 @@ export const register = (
       description:
         'Start a new work session bound to a specific task. Sets the task to IN-PROGRESS and returns last handoff + active context. Call task_list or roadmap first to pick a taskId. Pass cwd to auto-detect workspaceId from registered workspaces. Multiple active sessions per workspace are allowed, but a task can only be linked to one active session at a time. ' +
         'Response also includes `recalledMemories`: prior episodic/procedural memories matching the session scopes (task → workspace → project): the 10 most relevant to the task title and body (BM25 × importance × age decay). Empty array when nothing matches. When non-empty, echo a 1-line summary to the user so resumed context shows continuity from prior sessions — do NOT silently consume them. ' +
-        '`relevantGotchas`: gotchas whose GUARDS code_ref covers code this task touches — read each before editing that code.',
+        '`relevantGotchas`: gotchas whose GUARDS code_ref covers code this task touches — read each before editing that code. ' +
+        '`knowledgeContext` (TASK-3907): the few notes that matter for this task, best first, or items: [] with the reason when nothing is relevant — read them before starting.',
       inputSchema: {
         projectId: z.string().describe('Project ID'),
         taskId: z
@@ -194,13 +201,20 @@ export const register = (
           existingActiveSessions,
           recalledMemories,
           relevantGotchas
-        } =
-          await svc.startSession({
-            projectId,
-            taskId,
-            workspaceId: resolvedWorkspaceId,
-            ccSessionId
-          })
+        } = await svc.startSession({
+          projectId,
+          taskId,
+          workspaceId: resolvedWorkspaceId,
+          ccSessionId
+        })
+        // TASK-3907 — the context pack. Best-effort: a failure here never
+        // blocks the session, it is reported in place of the pack.
+        const knowledgeContext =
+          taskId && svc.getKnowledgeContext
+            ? await svc
+                .getKnowledgeContext({ taskId })
+                .catch((err: Error) => ({ error: err.message }))
+            : undefined
         const lastSession = await loadLastSession(svc, projectId, resolvedWorkspaceId)
         const bundle = await buildProjectContext(svc, projectId, 'summary')
         const rules = loadMcpRules()
@@ -217,6 +231,7 @@ export const register = (
           openConversations: bundle?.currentState.openConversations ?? [],
           recalledMemories,
           relevantGotchas,
+          knowledgeContext,
           suggestion: buildSuggestion(lastSession, bundle?.currentState.activeTasks ?? []),
           rules: {
             onSessionStart: rules.sessionStart,
@@ -271,10 +286,7 @@ export const register = (
         resumePoint: z.string().optional().describe('One-line pointer to where you stopped'),
         notes: z.string().optional().describe('Free-form context — what matters for resume'),
         lastConversationId: z.string().optional().describe('Most recent conversation touched'),
-        dirtyFiles: z
-          .array(z.string())
-          .optional()
-          .describe('Files edited but not yet committed'),
+        dirtyFiles: z.array(z.string()).optional().describe('Files edited but not yet committed'),
         lastCommit: z.string().optional().describe('Last commit SHA written in this session')
       }
     },
@@ -333,7 +345,12 @@ export const register = (
     async (input) =>
       tryLifecycle(async () => {
         const commits = await resolveCommits(svc, git, input.sessionId, input.commits)
-        const resumePoint = await resolveResumePoint(svc, transcript, input.sessionId, input.resumePoint)
+        const resumePoint = await resolveResumePoint(
+          svc,
+          transcript,
+          input.sessionId,
+          input.resumePoint
+        )
         const handoff: SessionHandoff = {
           commits,
           decisions: input.decisions,
@@ -351,7 +368,12 @@ export const register = (
         if (result.taskUpdated) handoff.tasksUpdated = [result.taskUpdated.id]
 
         const looseEndInboxIds = await createLooseEndInboxes(svc, input.looseEnds, result.session)
-        const suggestedKnowledge = await buildSuggestedKnowledge(svc, git, result.session.projectId, handoff)
+        const suggestedKnowledge = await buildSuggestedKnowledge(
+          svc,
+          git,
+          result.session.projectId,
+          handoff
+        )
 
         return {
           sessionId: result.session.id,
@@ -385,10 +407,7 @@ export const register = (
     },
     async ({ sessionId, reason }) =>
       tryLifecycle(async () => {
-        const result = await svc.abandonSession(
-          sessionId,
-          reason ?? 'cancelled — no work recorded'
-        )
+        const result = await svc.abandonSession(sessionId, reason ?? 'cancelled — no work recorded')
         return {
           sessionId: result.session.id,
           status: result.session.status,
@@ -513,7 +532,9 @@ export async function loadLastSession(
   }
 }
 
-function buildProjectSummary(bundle: Awaited<ReturnType<typeof buildProjectContext>>): string | null {
+function buildProjectSummary(
+  bundle: Awaited<ReturnType<typeof buildProjectContext>>
+): string | null {
   if (!bundle) return null
   const pieces: string[] = []
   if (bundle.architecture) {
@@ -522,9 +543,7 @@ function buildProjectSummary(bundle: Awaited<ReturnType<typeof buildProjectConte
   return pieces.length > 0 ? pieces.join(' — ') : null
 }
 
-function summarizeActiveSessions(
-  sessions: Session[]
-): Array<{
+function summarizeActiveSessions(sessions: Session[]): Array<{
   id: string
   workspaceId: string | null
   taskId: string | null

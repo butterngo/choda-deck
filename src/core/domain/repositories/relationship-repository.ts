@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import type { EdgeMeta, Relationship, RelationType } from '../task-types'
+import type { EdgeMeta, NeighborhoodNode, Relationship, RelationType } from '../task-types'
 
 function rowToRelationship(row: { from_id: string; to_id: string; type: string }): Relationship {
   return { fromId: row.from_id, toId: row.to_id, type: row.type as RelationType }
@@ -33,6 +33,59 @@ export class RelationshipRepository {
         "UPDATE relationships SET valid_to = ? WHERE from_id = ? AND valid_to IS NULL AND type <> 'SUPERSEDES'"
       )
       .run(validTo, fromId).changes
+  }
+
+  /**
+   * TASK-3907 — every node within `depth` (1..2) hops of `nodeId`, over
+   * still-current edges in either direction, nearest hop first. A recursive CTE
+   * walks both directions through the from/to indexes; the path string stops a
+   * walk from revisiting a node. `types` narrows the edge types walked.
+   */
+  getNeighborhood(nodeId: string, depth: number, types?: RelationType[]): NeighborhoodNode[] {
+    const d = Math.max(1, Math.min(2, Math.floor(depth)))
+    const typeFilter =
+      types && types.length > 0 ? `AND r.type IN (${types.map(() => '?').join(',')})` : ''
+    const params = types && types.length > 0 ? types : []
+    const rows = this.db
+      .prepare(
+        `WITH RECURSIVE walk(node, depth, via, edge_type, direction, path) AS (
+           SELECT ?, 0, NULL, NULL, NULL, ',' || ? || ','
+           UNION ALL
+           SELECT r.to_id, w.depth + 1, w.node, r.type, 'out', w.path || r.to_id || ','
+           FROM walk w JOIN relationships r ON r.from_id = w.node
+           WHERE w.depth < ? AND r.valid_to IS NULL ${typeFilter}
+             AND instr(w.path, ',' || r.to_id || ',') = 0
+           UNION ALL
+           SELECT r.from_id, w.depth + 1, w.node, r.type, 'in', w.path || r.from_id || ','
+           FROM walk w JOIN relationships r ON r.to_id = w.node
+           WHERE w.depth < ? AND r.valid_to IS NULL ${typeFilter}
+             AND instr(w.path, ',' || r.from_id || ',') = 0
+         )
+         SELECT node, depth, via, edge_type, direction FROM walk
+         WHERE depth > 0
+         ORDER BY depth, edge_type, node`
+      )
+      .all(nodeId, nodeId, d, ...params, d, ...params) as Array<{
+      node: string
+      depth: number
+      via: string
+      edge_type: string
+      direction: 'out' | 'in'
+    }>
+    const seen = new Set<string>()
+    const out: NeighborhoodNode[] = []
+    for (const r of rows) {
+      if (r.node === nodeId || seen.has(r.node)) continue
+      seen.add(r.node)
+      out.push({
+        nodeId: r.node,
+        depth: r.depth,
+        via: r.via,
+        edgeType: r.edge_type as RelationType,
+        direction: r.direction
+      })
+    }
+    return out
   }
 
   /** TASK-3906 — slugs replaced by a still-current SUPERSEDES edge. */

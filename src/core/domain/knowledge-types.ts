@@ -235,10 +235,21 @@ export interface KnowledgeSearchHit extends KnowledgeListItem {
  */
 export interface KnowledgeSearchFilter {
   projectId?: string
+  /** TASK-3907 — entries of any of these projects (knowledge_context's organisation scope). */
+  projectIds?: string[]
+  /** TASK-3907 — false skips reading each hit's file for its excerpt (excerpt ''). */
+  excerpts?: boolean
   type?: KnowledgeType
   scope?: KnowledgeScope
   /** TASK-3906 — rank superseded notes in their plain place (default: never in the first 5). */
   includeHistory?: boolean
+  /**
+   * TASK-3907 — after the top few hits, also serve the knowledge notes linked to
+   * them by one current edge (a feature's gotchas, a gotcha's feature), each
+   * right after the hit that led to it. For questions whose answer spans two
+   * linked notes.
+   */
+  graphExpand?: boolean
 }
 
 /** TASK-3906 — input of knowledge_supersede: `newSlug` replaces `oldSlug`. */

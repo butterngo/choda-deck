@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { textResponse } from './types'
 import type { KnowledgeOperations } from '../../../core/domain/interfaces/knowledge-operations.interface'
 import type { KnowledgeScope, KnowledgeType } from '../../../core/domain/knowledge-types'
+import type { KnowledgeContextOperations } from '../../../core/domain/knowledge-context'
 
 const TYPE_ENUM = [
   'spike',
@@ -18,7 +19,10 @@ const SCOPE_ENUM = ['project', 'cross'] as const
 const EFFORT_BAND_ENUM = ['S', 'M', 'L', 'XL'] as const
 const FEATURE_STATUS_ENUM = ['planned', 'in-progress', 'shipped', 'blocked'] as const
 
-export const register = (server: InstrumentedServer, svc: KnowledgeOperations): void => {
+export const register = (
+  server: InstrumentedServer,
+  svc: KnowledgeOperations & Partial<KnowledgeContextOperations>
+): void => {
   server.registerTool(
     'knowledge_create',
     {
@@ -273,4 +277,29 @@ export const register = (server: InstrumentedServer, svc: KnowledgeOperations): 
     async ({ newSlug, oldSlug, source }) =>
       textResponse(await svc.supersedeKnowledge({ newSlug, oldSlug, source: source ?? 'user' }))
   )
+
+  const contextSvc = svc.getKnowledgeContext?.bind(svc)
+  if (contextSvc) {
+    server.registerTool(
+      'knowledge_context',
+      {
+        description:
+          'The few knowledge notes that matter for a task or a set of files (TASK-3907): notes the task cites, gotchas guarding or citing the files in scope, gotchas about the feature the task realizes, and confident search matches on the task text. Ranked, gated by a relevance threshold and cut to a ~1.5k-token budget. Returns items: [] with a reason when nothing is relevant — then do not go looking for knowledge. Superseded notes never appear.',
+        inputSchema: {
+          taskId: z.string().optional().describe('Task the agent is starting'),
+          files: z
+            .array(z.string())
+            .optional()
+            .describe('Repo-relative files in scope (with or without a task)'),
+          projectId: z.string().optional().describe('Project (default: the task project)')
+        }
+      },
+      async ({ taskId, files, projectId }) => {
+        if (!taskId && (!files || files.length === 0)) {
+          return textResponse('knowledge_context needs a taskId or files')
+        }
+        return textResponse(await contextSvc({ taskId, files, projectId }))
+      }
+    )
+  }
 }

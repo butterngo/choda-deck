@@ -1,4 +1,4 @@
-import type { EdgeMeta, Relationship, RelationType } from '../task-types'
+import type { EdgeMeta, NeighborhoodNode, Relationship, RelationType } from '../task-types'
 
 export interface RelationshipOperations {
   addRelationship(fromId: string, toId: string, type: RelationType, meta?: EdgeMeta): Promise<void>
@@ -10,4 +10,10 @@ export interface RelationshipOperations {
   // Callers assemble `ids` from a project's own nodes so cross-project edges
   // never leak into the result.
   getRelationshipsForNodes(ids: string[]): Promise<Relationship[]>
+  /** TASK-3907 — nodes within 1..2 hops over current edges, nearest first. */
+  getNeighborhood(
+    nodeId: string,
+    depth: number,
+    types?: RelationType[]
+  ): Promise<NeighborhoodNode[]>
 }

@@ -36,7 +36,11 @@ export interface EvalHit {
   distance?: number | null
 }
 
-export type EvalSearch = (query: string, k: number) => Promise<EvalHit[]>
+export type EvalSearch = (
+  query: string,
+  k: number,
+  opts?: { graphExpand?: boolean }
+) => Promise<EvalHit[]>
 
 /** What the validator needs to know about an expected slug; null = not in the store. */
 export type EvalSourceLookup = (slug: string) => Promise<{ title: string; body: string } | null>

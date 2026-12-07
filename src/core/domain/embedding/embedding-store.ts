@@ -203,12 +203,16 @@ export class EmbeddingStore {
    */
   search(query: Float32Array, k: number, filter: KnowledgeSearchFilter = {}): EmbeddingSearchHit[] {
     if (!this.isEnabled()) return []
-    const json = JSON.stringify(Array.from(query))
+    const blob = vectorBlob(query)
     const where: string[] = []
     const params: string[] = []
     if (filter.projectId !== undefined) {
       where.push('ki.project_id = ?')
       params.push(filter.projectId)
+    }
+    if (filter.projectIds !== undefined && filter.projectIds.length > 0) {
+      where.push(`ki.project_id IN (${filter.projectIds.map(() => '?').join(',')})`)
+      params.push(...filter.projectIds)
     }
     if (filter.type !== undefined) {
       where.push('ki.type = ?')
@@ -227,7 +231,7 @@ export class EmbeddingStore {
        GROUP BY ki.rowid
        ORDER BY distance, ki.rowid
        LIMIT ?`
-    const args = [json, ...params, k]
+    const args = [blob, ...params, k]
     const rows = this.db.prepare(sql).all(...args) as Array<{
       slug: string
       rowid: number | bigint
@@ -258,7 +262,7 @@ export class EmbeddingStore {
          WHERE ki.slug IN (${slugs.map(() => '?').join(', ')})
          GROUP BY ki.rowid`
       )
-      .all(JSON.stringify(Array.from(query)), ...slugs) as Array<{
+      .all(vectorBlob(query), ...slugs) as Array<{
       slug: string
       distance: number
     }>
@@ -346,4 +350,13 @@ export class EmbeddingStore {
       .get() as { pid?: string } | undefined
     return row?.pid ?? null
   }
+}
+
+/**
+ * TASK-3907 — the query vector as a float32 blob. sqlite-vec re-parses a JSON
+ * vector argument for every row it scores; on the 3.5k-chunk store that was
+ * ~200 ms of a ~230 ms search, against ~28 ms with a blob (same distances).
+ */
+export function vectorBlob(v: Float32Array): Buffer {
+  return Buffer.from(v.buffer, v.byteOffset, v.byteLength)
 }

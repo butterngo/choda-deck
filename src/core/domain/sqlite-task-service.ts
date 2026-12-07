@@ -106,6 +106,7 @@ import type {
   UpdateDocumentInput,
   Relationship,
   EdgeMeta,
+  NeighborhoodNode,
   RelationType,
   Session,
   SessionStatus,
@@ -146,6 +147,11 @@ import { TaskRepository } from './repositories/task-repository'
 import { DocumentRepository } from './repositories/document-repository'
 import { TagRepository } from './repositories/tag-repository'
 import { RelationshipRepository } from './repositories/relationship-repository'
+import {
+  KnowledgeContextService,
+  type KnowledgeContextInput,
+  type KnowledgeContextResult
+} from './knowledge-context'
 import { SessionRepository } from './repositories/session-repository'
 import { ContextSourceRepository } from './repositories/context-source-repository'
 import { ConversationRepository } from './repositories/conversation-repository'
@@ -762,6 +768,18 @@ export class SqliteTaskService
   }
   async supersedeKnowledge(input: SupersedeKnowledgeInput): Promise<SupersedeKnowledgeResult> {
     return this.knowledgeService.supersedeKnowledge(input)
+  }
+  async getKnowledgeContext(input: KnowledgeContextInput): Promise<KnowledgeContextResult> {
+    return new KnowledgeContextService(this.db, this.relationships, (q, k, f) =>
+      this.knowledgeService.searchKnowledge(q, k, f)
+    ).build(input)
+  }
+  async getNeighborhood(
+    nodeId: string,
+    depth: number,
+    types?: RelationType[]
+  ): Promise<NeighborhoodNode[]> {
+    return this.relationships.getNeighborhood(nodeId, depth, types)
   }
   searchKnowledge(
     query: string,

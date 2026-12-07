@@ -1,0 +1,15 @@
+{
+  "note": "TASK-3907 — historical personal-project tasks whose body cites a gotcha that existed before the task was created. Chosen before the first measurement (one task per gotcha, spread over choda-deck, mavue-studio and ba-nghiep). Replayed as of the task's creation time with the citation removed from the task text and without the files its sessions later touched.",
+  "tasks": [
+    { "taskId": "TASK-1750", "expect": "companion-adapter-must-add-zero-mcp-edits" },
+    { "taskId": "TASK-1841", "expect": "companion-write-actions-must-confirm-surface-result-or-error-never-silent" },
+    { "taskId": "TASK-3154", "expect": "secret-carrying-capture-kinds-are-local-only-never-inbox-task" },
+    { "taskId": "TASK-2155", "expect": "windows-task-scheduler-as-a-service-host-three-traps-companion-service-installer" },
+    { "taskId": "TASK-2788", "expect": "packaging-the-companion-adapter-for-electron-needs-electron-run-as-node-a-native" },
+    { "taskId": "TASK-3203", "expect": "changing-the-embedding-model-variant-silently-degrades-ranking-it-never-fails" },
+    { "taskId": "TASK-1590", "expect": "registered-to-auto-start-is-not-serving-prove-which-path-owns-the-port" },
+    { "taskId": "TASK-3140", "expect": "writing-conversation-header-columns-directly-is-silently-erased-by-the-fold" },
+    { "taskId": "TASK-2972", "expect": "gpt-image-2-blocks-a-child-s-character-prompt-that-lists-face-features" },
+    { "taskId": "TASK-3304", "expect": "a-river-crossing-battle-has-no-moat-row" }
+  ]
+}

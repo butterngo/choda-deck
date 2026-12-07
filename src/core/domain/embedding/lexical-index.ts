@@ -51,6 +51,10 @@ export class KnowledgeLexicalIndex {
       where.push('ki.project_id = ?')
       params.push(filter.projectId)
     }
+    if (filter.projectIds !== undefined && filter.projectIds.length > 0) {
+      where.push(`ki.project_id IN (${filter.projectIds.map(() => '?').join(',')})`)
+      params.push(...filter.projectIds)
+    }
     if (filter.type !== undefined) {
       where.push('ki.type = ?')
       params.push(filter.type)

@@ -73,6 +73,11 @@ export interface KnowledgeEdgePort {
   /** TASK-3906 — optional: backends without edge validity cannot supersede or hide history. */
   closeOutgoing?(fromId: string, validTo: string): Awaitable<number>
   supersededIds?(): Awaitable<Set<string>>
+  getNeighborhood?(
+    nodeId: string,
+    depth: number,
+    types?: RelationType[]
+  ): Awaitable<{ nodeId: string }[]>
   getFrom?(fromId: string, type?: RelationType): Awaitable<{ toId: string }[]>
 }
 
@@ -134,6 +139,11 @@ const FUSION_DEPTH = 50
 // re-sweep when it grows.
 const LEXICAL_WEIGHT = 0.5
 const LEXICAL_DEPTH = 3
+
+/** TASK-3907 — how many top hits graphExpand follows, and over which edges. */
+const EXPAND_SEEDS = 3
+const EXPAND_PER_SEED = 1
+const EXPAND_EDGE_TYPES: RelationType[] = ['ABOUT', 'DECIDED_BY', 'USES_TECH', 'INTEGRATES_WITH']
 
 /** TASK-3906 — places a superseded note can never take in a default search. */
 export const HISTORY_FLOOR = 5
@@ -861,7 +871,11 @@ export class KnowledgeService implements KnowledgeOperations {
       : await this.edges.supersededIds()
     const all = rrfFuse([vectorHits.map((h) => h.slug), lexical], [1, LEXICAL_WEIGHT])
     const ordered = filter.includeHistory ? all : demoteHistory(all, (slug) => superseded.has(slug))
-    const fused = ordered.slice(0, Math.max(1, k))
+    const expanded =
+      filter.graphExpand && this.edges?.getNeighborhood
+        ? await this.expandWithNeighbors(ordered, superseded, vec)
+        : ordered
+    const fused = expanded.slice(0, Math.max(1, k))
     const distance = new Map(vectorHits.map((h) => [h.slug, h.distance]))
     const missing = fused.map((f) => f.slug).filter((s) => !distance.has(s))
     for (const [s, d] of await this.embeddingStore.distancesFor(vec, missing)) distance.set(s, d)
@@ -894,7 +908,7 @@ export class KnowledgeService implements KnowledgeOperations {
           score: h.score,
           weak: d === null || d > NO_MATCH_DISTANCE,
           superseded: superseded.has(row.slug),
-          excerpt: this.excerptOf(row.filePath)
+          excerpt: filter.excerpts === false ? '' : this.excerptOf(row.filePath)
         }
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)
@@ -905,6 +919,44 @@ export class KnowledgeService implements KnowledgeOperations {
       noConfidentMatch: !hasConfidentMatch(signals),
       ...signals
     }
+  }
+
+  // TASK-3907 — each of the first EXPAND_SEEDS hits is followed by up to
+  // EXPAND_PER_SEED knowledge notes one current edge away from it, nearest to
+  // the query first (never superseded ones, never a note already placed). A
+  // neighbour already further down the list moves up. It inherits the seed's score.
+  private async expandWithNeighbors(
+    ranked: { slug: string; score: number }[],
+    superseded: Set<string>,
+    vec: Float32Array
+  ): Promise<{ slug: string; score: number }[]> {
+    const near = new Map<string, string[]>()
+    for (const seed of ranked.slice(0, EXPAND_SEEDS)) {
+      const ids: string[] = []
+      for (const n of await this.edges!.getNeighborhood!(seed.slug, 1, EXPAND_EDGE_TYPES)) {
+        if (superseded.has(n.nodeId) || !(await this.knowledge.get(n.nodeId))) continue
+        ids.push(n.nodeId)
+      }
+      near.set(seed.slug, ids)
+    }
+    const all = [...new Set([...near.values()].flat())]
+    const dist = all.length > 0 ? await this.embeddingStore!.distancesFor(vec, all) : new Map()
+    const out: { slug: string; score: number }[] = []
+    const placed = new Set<string>()
+    const push = (h: { slug: string; score: number }): void => {
+      if (placed.has(h.slug)) return
+      placed.add(h.slug)
+      out.push(h)
+    }
+    for (const h of ranked) {
+      push(h)
+      const ids = (near.get(h.slug) ?? [])
+        .filter((id) => !placed.has(id))
+        .sort((x, y) => (dist.get(x) ?? 9) - (dist.get(y) ?? 9))
+        .slice(0, EXPAND_PER_SEED)
+      for (const id of ids) push({ slug: id, score: h.score })
+    }
+    return out
   }
 
   /**

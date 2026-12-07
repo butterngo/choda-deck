@@ -18,6 +18,7 @@ import type { InboxLifecycleOperations } from './interfaces/inbox-lifecycle.inte
 import type { ConversationLifecycleOperations } from './interfaces/conversation-lifecycle.interface'
 import type { SessionLifecycleOperations } from './interfaces/session-lifecycle.interface'
 import type { KnowledgeOperations } from './interfaces/knowledge-operations.interface'
+import type { KnowledgeContextOperations } from './knowledge-context'
 import type { CodeRefOperations } from './interfaces/code-ref-operations.interface'
 import type { SessionEventOperations } from './interfaces/session-event-operations.interface'
 import type { AgentMemoryOperations } from './interfaces/agent-memory-operations.interface'
@@ -34,7 +35,8 @@ import type { TableDelta } from '../sync/sync-pull'
 import type { ApplyResult } from '../sync/sync-apply'
 
 export interface BackendTaskService
-  extends TaskService,
+  extends
+    TaskService,
     ProjectOperations,
     WorkspaceOperations,
     SessionOperations,
@@ -45,6 +47,7 @@ export interface BackendTaskService
     ConversationLifecycleOperations,
     SessionLifecycleOperations,
     KnowledgeOperations,
+    KnowledgeContextOperations,
     CodeRefOperations,
     SessionEventOperations,
     AgentMemoryOperations,
