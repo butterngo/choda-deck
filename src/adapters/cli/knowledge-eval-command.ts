@@ -42,6 +42,9 @@ knowledge ontology [--orgs personal,jsp]
   Check every current edge against the ontology (TASK-3908): list the
   (fromType, edge, toType) triples it does not allow. Read-only. Exits 1 when
   any edge violates it.
+knowledge lint [--project <id>] [--skip-stale] [--json]
+  Report stale, orphan, missing-field, dangling-edge, near-duplicate and
+  possibly contradictory notes (TASK-3909). Report only: writes nothing.
 knowledge backfill
   Embed every knowledge row whose vector is missing, from another provider,
   or from text that no longer matches its file. Rows whose file is gone are
@@ -161,6 +164,16 @@ export async function dispatchKnowledge(sub: string | undefined, args: string[])
   if (sub === 'check') {
     const { knowledgeCheckCommand } = await import('./knowledge-check-command')
     return knowledgeCheckCommand(args, io)
+  }
+  if (sub === 'lint') {
+    const { knowledgeLintCommand } = await import('./knowledge-lint-command')
+    const { createCliServices } = await import('./service-factory')
+    const { svc } = await createCliServices()
+    try {
+      return await knowledgeLintCommand(args, io, (input) => svc.lintKnowledge(input))
+    } finally {
+      await svc.close()
+    }
   }
   if (sub === 'ontology') {
     const { knowledgeOntologyCommand } = await import('./knowledge-ontology-command')

@@ -7,6 +7,14 @@ import { GitOpsImpl } from './knowledge-git'
 import { parseFrontmatter, serializeFrontmatter } from './knowledge-frontmatter'
 import { KNOWLEDGE_TYPES, KNOWLEDGE_SCOPES } from './knowledge-types'
 import type { NoteFields } from './ontology'
+import {
+  DUP_MIN_TOKENS,
+  classifyPair,
+  jaccard,
+  textTokens,
+  type DuplicateMatch,
+  type KnowledgeJudge
+} from './knowledge-dedup'
 import { isLikelyWorktreePath } from '../worktree-path'
 import { embeddingChunks, embeddingTextHash } from './embedding/embedding-backfill'
 import { rrfFuse } from './embedding/lexical-index'
@@ -180,6 +188,22 @@ export class KnowledgeValidationError extends Error {
   }
 }
 
+/**
+ * TASK-3909 — knowledge_create found a note this one would duplicate. Carries
+ * the proposal: update or supersede the existing note instead.
+ */
+export class KnowledgeDuplicateError extends Error {
+  constructor(
+    readonly existingSlug: string,
+    readonly match: DuplicateMatch
+  ) {
+    super(
+      `Knowledge duplicate: "${existingSlug}" already says this (distance ${match.distance === null ? '-' : match.distance.toFixed(3)}, word overlap ${match.overlap.toFixed(2)}${match.judged ? ', confirmed by the judge' : ''}). Update it with knowledge_update, or write the new note and retire the old one with knowledge_supersede; pass allowDuplicate: true to write it anyway.`
+    )
+    this.name = 'KnowledgeDuplicateError'
+  }
+}
+
 export interface KnowledgeServiceDeps {
   knowledge: KnowledgeIndexPort
   projects: KnowledgeProjectPort
@@ -193,6 +217,8 @@ export interface KnowledgeServiceDeps {
   lexicalIndex?: KnowledgeLexicalPort
   /** TASK-3908 — note types and required fields as data. Without it, the built-in type list applies. */
   ontology?: KnowledgeOntologyPort
+  /** TASK-3909 — asked only about ambiguous near-duplicates at capture. */
+  judge?: Pick<KnowledgeJudge, 'sameNote'>
 }
 
 export interface KnowledgeOntologyPort {
@@ -211,6 +237,7 @@ export class KnowledgeService implements KnowledgeOperations {
   private readonly edges: KnowledgeEdgePort | null
   private readonly lexicalIndex: KnowledgeLexicalPort | null
   private readonly ontology: KnowledgeOntologyPort | null
+  private readonly judge: Pick<KnowledgeJudge, 'sameNote'> | null
 
   constructor(deps: KnowledgeServiceDeps) {
     this.knowledge = deps.knowledge
@@ -224,6 +251,7 @@ export class KnowledgeService implements KnowledgeOperations {
     this.edges = deps.edges ?? null
     this.lexicalIndex = deps.lexicalIndex ?? null
     this.ontology = deps.ontology ?? null
+    this.judge = deps.judge ?? null
   }
 
   async createKnowledge(input: CreateKnowledgeInput): Promise<KnowledgeEntry> {
@@ -242,6 +270,13 @@ export class KnowledgeService implements KnowledgeOperations {
         slug,
         'slug already exists; pass an explicit slug to disambiguate'
       )
+    }
+
+    if (!input.allowDuplicate) {
+      const dup = (await this.findDuplicates(input)).find(
+        (m) => m.verdict === 'duplicate' || m.judged
+      )
+      if (dup) throw new KnowledgeDuplicateError(dup.slug, dup)
     }
 
     const stalenessCwd = workspaceCwd ?? project.cwd
@@ -1023,6 +1058,69 @@ export class KnowledgeService implements KnowledgeOperations {
   // find it until a backfill pass picks it up.
   // The lexical row is written in line, so a search right after a write finds
   // it; the vectors follow from the fire-and-forget embed.
+  /**
+   * TASK-3909 — notes of the same project this one may duplicate, nearest
+   * first: candidates from the vector leg (first chunk) and the lexical leg,
+   * each classified by distance + word overlap. An ambiguous pair goes to the
+   * judge when one is configured (ambiguous pairs only — never every capture).
+   */
+  async findDuplicates(input: {
+    projectId: string
+    title: string
+    body: string
+  }): Promise<DuplicateMatch[]> {
+    const text = `${input.title}\n${input.body}`
+    const mine = textTokens(text)
+    if (mine.size < DUP_MIN_TOKENS) return []
+    const filter = { projectId: input.projectId }
+    const slugs = new Set<string>()
+    let vec: Float32Array | null = null
+    if (this.embeddingStore?.isEnabled() && this.embeddingProvider) {
+      const provider = await this.embeddingProvider()
+      if (provider.id !== 'noop') {
+        vec = await provider.embed(embeddingChunks(input.title, input.body)[0])
+        for (const h of await this.embeddingStore.search(vec, 5, filter)) slugs.add(h.slug)
+      }
+    }
+    if (this.lexicalIndex) {
+      for (const s of await this.lexicalIndex.search(text.slice(0, 1000), 5, filter)) slugs.add(s)
+    }
+    if (slugs.size === 0) return []
+    const distance =
+      vec && this.embeddingStore
+        ? await this.embeddingStore.distancesFor(vec, [...slugs])
+        : new Map<string, number>()
+    const out: DuplicateMatch[] = []
+    for (const slug of slugs) {
+      // A neighbour whose file does not parse is lint's business, not a reason
+      // to refuse this capture.
+      const src = await this.readKnowledgeSource(slug).catch(() => null)
+      if (!src) continue
+      const overlap = jaccard(mine, textTokens(`${src.frontmatter.title}\n${src.body}`))
+      const d = distance.get(slug) ?? null
+      const m: DuplicateMatch = {
+        slug,
+        title: src.frontmatter.title,
+        distance: d,
+        overlap: Math.round(overlap * 1000) / 1000,
+        verdict: classifyPair(d, overlap, mine.size)
+      }
+      if (m.verdict === 'ambiguous' && this.judge) {
+        m.judged = await this.judge.sameNote(
+          { title: input.title, body: input.body },
+          { slug, title: src.frontmatter.title, body: src.body }
+        )
+      }
+      if (m.verdict !== 'distinct') out.push(m)
+    }
+    return out.sort(
+      (a, b) =>
+        (a.distance ?? 9) - (b.distance ?? 9) ||
+        b.overlap - a.overlap ||
+        a.slug.localeCompare(b.slug)
+    )
+  }
+
   private async indexText(slug: string, title: string, body: string): Promise<void> {
     await this.lexicalIndex?.upsert(slug, title, body)
     this.scheduleEmbed(slug, title, body)

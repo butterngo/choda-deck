@@ -19,6 +19,7 @@ import type { ConversationLifecycleOperations } from './interfaces/conversation-
 import type { SessionLifecycleOperations } from './interfaces/session-lifecycle.interface'
 import type { KnowledgeOperations } from './interfaces/knowledge-operations.interface'
 import type { KnowledgeContextOperations } from './knowledge-context'
+import type { KnowledgeLintOperations } from './knowledge-lint'
 import type { CodeRefOperations } from './interfaces/code-ref-operations.interface'
 import type { SessionEventOperations } from './interfaces/session-event-operations.interface'
 import type { AgentMemoryOperations } from './interfaces/agent-memory-operations.interface'
@@ -48,6 +49,7 @@ export interface BackendTaskService
     SessionLifecycleOperations,
     KnowledgeOperations,
     KnowledgeContextOperations,
+    KnowledgeLintOperations,
     CodeRefOperations,
     SessionEventOperations,
     AgentMemoryOperations,

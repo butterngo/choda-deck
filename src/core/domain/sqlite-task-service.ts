@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3'
+import { KnowledgeLint, type KnowledgeLintInput, type KnowledgeLintReport } from './knowledge-lint'
 import { OntologyRepository } from './ontology'
 import * as sqliteVec from 'sqlite-vec'
 import type { TaskService } from './task-service.interface'
@@ -775,6 +776,11 @@ export class SqliteTaskService
     return new KnowledgeContextService(this.db, this.relationships, (q, k, f) =>
       this.knowledgeService.searchKnowledge(q, k, f)
     ).build(input)
+  }
+  async lintKnowledge(input: KnowledgeLintInput): Promise<KnowledgeLintReport> {
+    return new KnowledgeLint(this.db, {
+      isStale: async (slug) => (await this.knowledgeService.getKnowledge(slug))?.isStale ?? false
+    }).run(input)
   }
   async getNeighborhood(
     nodeId: string,

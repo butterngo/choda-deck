@@ -1,9 +1,11 @@
 import type { InstrumentedServer } from '../instrumented-server'
+import { KnowledgeDuplicateError } from '../../../core/domain/knowledge-service'
 import { z } from 'zod'
 import { textResponse } from './types'
 import type { KnowledgeOperations } from '../../../core/domain/interfaces/knowledge-operations.interface'
 import type { KnowledgeScope, KnowledgeType } from '../../../core/domain/knowledge-types'
 import type { KnowledgeContextOperations } from '../../../core/domain/knowledge-context'
+import type { KnowledgeLintOperations } from '../../../core/domain/knowledge-lint'
 
 // TASK-3908 — note types are ontology data (ontology_types), so the schema takes
 // any well-formed name and the service refuses an unknown one, listing the known.
@@ -19,7 +21,7 @@ const FEATURE_STATUS_ENUM = ['planned', 'in-progress', 'shipped', 'blocked'] as 
 
 export const register = (
   server: InstrumentedServer,
-  svc: KnowledgeOperations & Partial<KnowledgeContextOperations>
+  svc: KnowledgeOperations & Partial<KnowledgeContextOperations> & Partial<KnowledgeLintOperations>
 ): void => {
   server.registerTool(
     'knowledge_create',
@@ -88,23 +90,52 @@ export const register = (
               )
           })
           .optional()
-          .describe('Structured fields for feature / gotcha first-class types (TASK-988).')
+          .describe('Structured fields for feature / gotcha first-class types (TASK-988).'),
+        allowDuplicate: z
+          .boolean()
+          .optional()
+          .describe(
+            'TASK-3909 — write even when a near-duplicate exists. Default false: a note that repeats an existing one is not written; the result names the existing slug to update or supersede instead.'
+          )
       }
     },
-    async ({ projectId, workspaceId, type, scope, title, body, refs, slug, structured }) =>
-      textResponse(
-        await svc.createKnowledge({
-          projectId,
-          workspaceId,
-          type: type as KnowledgeType,
-          scope: scope as KnowledgeScope,
-          title,
-          body,
-          refs: refs ?? [],
-          slug,
-          structured
+    async ({
+      projectId,
+      workspaceId,
+      type,
+      scope,
+      title,
+      body,
+      refs,
+      slug,
+      structured,
+      allowDuplicate
+    }) => {
+      try {
+        return textResponse(
+          await svc.createKnowledge({
+            projectId,
+            workspaceId,
+            type: type as KnowledgeType,
+            scope: scope as KnowledgeScope,
+            title,
+            body,
+            refs: refs ?? [],
+            slug,
+            structured,
+            allowDuplicate
+          })
+        )
+      } catch (err) {
+        if (!(err instanceof KnowledgeDuplicateError)) throw err
+        return textResponse({
+          created: false,
+          duplicateOf: err.existingSlug,
+          match: err.match,
+          proposal: err.message
         })
-      )
+      }
+    }
   )
 
   server.registerTool(
@@ -280,6 +311,33 @@ export const register = (
     async ({ newSlug, oldSlug, source }) =>
       textResponse(await svc.supersedeKnowledge({ newSlug, oldSlug, source: source ?? 'user' }))
   )
+
+  const lintSvc = svc.lintKnowledge?.bind(svc)
+  if (lintSvc) {
+    server.registerTool(
+      'knowledge_lint',
+      {
+        description:
+          'Report what in the knowledge store needs a human (TASK-3909). Report only: never edits, deletes or writes. Lists stale notes (a ref has commits since its pin), orphans (no edges), notes missing a field the ontology requires or whose file is gone, dangling edges, near-duplicate pairs, and same-subject decision pairs that may contradict (judge.candidates; verdict unjudged when no model judge is configured: read both and decide). Runs only when called.',
+        inputSchema: {
+          projectId: z.string().optional().describe('One project (default: all)'),
+          skipStale: z
+            .boolean()
+            .optional()
+            .describe('Skip the staleness check, which runs git once per ref'),
+          listLimit: z
+            .number()
+            .int()
+            .min(1)
+            .max(1000)
+            .optional()
+            .describe('Cap each list (default 200)')
+        }
+      },
+      async ({ projectId, skipStale, listLimit }) =>
+        textResponse(await lintSvc({ projectId, skipStale, listLimit }))
+    )
+  }
 
   const contextSvc = svc.getKnowledgeContext?.bind(svc)
   if (contextSvc) {

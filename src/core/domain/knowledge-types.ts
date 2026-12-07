@@ -184,6 +184,8 @@ export interface CreateKnowledgeInput {
   refs: CreateKnowledgeRefInput[]
   slug?: string
   structured?: KnowledgeStructured
+  /** TASK-3909 — write even when a near-duplicate exists (after reading the proposal). */
+  allowDuplicate?: boolean
 }
 
 export interface RegisterExistingKnowledgeInput {
