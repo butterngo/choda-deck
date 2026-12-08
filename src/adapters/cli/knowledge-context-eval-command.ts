@@ -17,6 +17,108 @@ export interface ContextEvalFixture {
   tasks: { taskId: string; expect: string }[]
   /** Tasks with nothing relevant: the pack must be empty. */
   nothing?: { taskId: string }[]
+  /**
+   * TASK-3910 — replay tasks judged by hand: the notes that existed before the
+   * fix and would have helped (empty = the right pack is "nothing"), and notes
+   * that would mislead. Scores "pack would help" and "pack is noise".
+   */
+  judged?: JudgedTask[]
+}
+
+export interface JudgedTask {
+  taskId: string
+  helpful: string[]
+  misleading?: string[]
+  why?: string
+}
+
+export type JudgedVerdict = 'help' | 'help-buried' | 'miss' | 'noise' | 'abstain-ok'
+
+export interface JudgedRow {
+  taskId: string
+  verdict: JudgedVerdict
+  served: string[]
+  helpfulServed: string[]
+  misleadingServed: string[]
+  noise: number
+  tokens: number
+  trace: KnowledgeContextResult['trace']
+}
+
+/**
+ * help: a helpful note is served first; help-buried: served, but below noise;
+ * miss: a helpful note existed and none was served; noise: nothing helpful
+ * existed and something was served; abstain-ok: nothing existed, nothing served.
+ */
+export function judge(t: JudgedTask, served: string[]): JudgedVerdict {
+  const helpful = new Set(t.helpful)
+  if (helpful.size === 0) return served.length === 0 ? 'abstain-ok' : 'noise'
+  const first = served.findIndex((s) => helpful.has(s))
+  if (first < 0) return 'miss'
+  return first === 0 ? 'help' : 'help-buried'
+}
+
+export async function runJudgedEval(
+  judged: JudgedTask[],
+  deps: ContextEvalDeps
+): Promise<JudgedRow[]> {
+  const rows: JudgedRow[] = []
+  for (const t of judged) {
+    const asOf = (await deps.createdAt(t.taskId)) ?? undefined
+    const r = await deps.build({
+      taskId: t.taskId,
+      asOf,
+      excludeCitations: true,
+      useTouches: false,
+      explain: true
+    })
+    const served = r.items.map((i) => i.slug)
+    const helpful = new Set(t.helpful)
+    const misleading = new Set(t.misleading ?? [])
+    rows.push({
+      taskId: t.taskId,
+      verdict: judge(t, served),
+      served,
+      helpfulServed: served.filter((s) => helpful.has(s)),
+      misleadingServed: served.filter((s) => misleading.has(s)),
+      noise: served.filter((s) => !helpful.has(s)).length,
+      tokens: r.tokens,
+      trace: r.trace
+    })
+  }
+  return rows
+}
+
+export function formatJudged(rows: JudgedRow[], explain: boolean): string {
+  const lines = ['task        verdict      served  helpful  noise  misleading  tokens']
+  for (const r of rows) {
+    lines.push(
+      `${r.taskId.padEnd(10)}  ${r.verdict.padEnd(11)}  ${String(r.served.length).padStart(6)}  ${String(r.helpfulServed.length).padStart(7)}  ${String(r.noise).padStart(5)}  ${String(r.misleadingServed.length).padStart(10)}  ${String(r.tokens).padStart(6)}`
+    )
+    if (explain) {
+      for (const t of r.trace ?? []) {
+        if ((t.outcome === 'far' || t.outcome === 'search-only') && (t.searchRank ?? 99) > 5) continue
+        lines.push(
+          `    ${t.outcome.padEnd(15)} ${String(t.score ?? '-').padStart(5)}  rank ${String(t.searchRank ?? '-').padStart(2)}  dist ${t.distance === null ? '  -  ' : t.distance.toFixed(3)}  ${(t.reasons.join('+') || '-').padEnd(14)} ${t.type ?? '?'}  ${t.slug}`
+        )
+      }
+    }
+  }
+  const n = rows.length
+  const count = (v: JudgedVerdict): number => rows.filter((r) => r.verdict === v).length
+  const served = rows.reduce((a, r) => a + r.served.length, 0)
+  const helpfulServed = rows.reduce((a, r) => a + r.helpfulServed.length, 0)
+  const withHelp = rows.filter((r) => r.verdict !== 'noise' && r.verdict !== 'abstain-ok').length
+  lines.push(
+    '',
+    `pack would help (helpful note served first): ${count('help')}/${withHelp} tasks that had one`,
+    `helpful note served but buried: ${count('help-buried')}, missed: ${count('miss')}`,
+    `pack is pure noise (nothing useful existed, something served): ${count('noise')}/${n - withHelp}`,
+    `correct abstain: ${count('abstain-ok')}/${n - withHelp}`,
+    `precision (helpful / served notes): ${helpfulServed}/${served}`,
+    `misleading notes served: ${rows.reduce((a, r) => a + r.misleadingServed.length, 0)}`
+  )
+  return `${lines.join('\n')}\n`
 }
 
 export interface ContextEvalDeps {
@@ -115,8 +217,10 @@ export async function knowledgeContextEvalCommand(
 ): Promise<number> {
   let fixturePath = DEFAULT_CONTEXT_FIXTURE
   let runs = 5
+  let explain = false
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--fixture' && args[i + 1]) fixturePath = args[++i]
+    else if (args[i] === '--explain') explain = true
     else if (args[i] === '--runs' && args[i + 1]) runs = Math.max(1, Number(args[++i]) || 5)
     else {
       io.err(`error: unknown argument "${args[i]}"\n`)
@@ -129,7 +233,13 @@ export async function knowledgeContextEvalCommand(
   }
   const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as ContextEvalFixture
   // One warm-up build so the embedding model's first load is not counted.
-  if (fixture.tasks[0]) await deps.build({ taskId: fixture.tasks[0].taskId })
-  io.out(formatContextEval(await runContextEval(fixture, deps, runs)))
+  const warm = fixture.tasks[0]?.taskId ?? fixture.judged?.[0]?.taskId
+  if (warm) await deps.build({ taskId: warm })
+  if (fixture.tasks.length > 0) {
+    io.out(formatContextEval(await runContextEval(fixture, deps, runs)))
+  }
+  if (fixture.judged?.length) {
+    io.out(formatJudged(await runJudgedEval(fixture.judged, deps), explain))
+  }
   return 0
 }

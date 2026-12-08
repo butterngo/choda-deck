@@ -14,9 +14,13 @@ import { NO_MATCH_DISTANCE } from './embedding/relevance'
 //   refs     0.8  a gotcha/decision whose frontmatter refs cover a file in scope
 //   feature  0.7  a gotcha ABOUT a feature the task (or its parent) REALIZES; the
 //                 feature note itself scores 0.5
-//   search   0.65 − 0.03 × rank for a confident hybrid-search hit on the task text
-//                 within the task's organisation (distance ≤ CONTEXT_DISTANCE_CUT),
-//                 +0.1 for a gotcha or decision
+//   search   0.75 for the single best hybrid-search hit on the task text within
+//                 the task's organisation (distance ≤ CONTEXT_DISTANCE_CUT), and
+//                 only when that hit is a lesson (gotcha or learning). Any other
+//                 confident hit only corroborates a note another source found
+//                 (0.65 − 0.03 × rank, +0.1 for a gotcha or decision). TASK-3910:
+//                 when every confident hit counted, the pack was the top ~6 hits
+//                 of every task, mostly subsystem ADRs — 1 useful note in 47.
 // A note found by several sources takes its best score plus 0.1 per extra
 // source. Only notes scoring at least MIN_SCORE pass the gate; they are packed
 // best first until the token budget is spent. Superseded notes never enter.
@@ -31,6 +35,12 @@ const QUERY_CHARS = 1000
 const EXCERPT_CHARS = 280
 
 export type ContextReason = 'cited' | 'guards' | 'refs' | 'feature' | 'search'
+
+/** Note types that state a lesson; only these may enter on search alone (TASK-3910). */
+export const LESSON_TYPES: ReadonlySet<KnowledgeType> = new Set<KnowledgeType>([
+  'gotcha',
+  'learning'
+])
 
 export interface KnowledgeContextItem {
   slug: string
@@ -57,6 +67,23 @@ export interface KnowledgeContextInput {
   sessionId?: string
   /** Who asked: 'session_start' or 'knowledge_context' (default). */
   via?: 'session_start' | 'knowledge_context'
+  /** TASK-3910 — return every candidate and search hit with why it was kept or dropped. */
+  explain?: boolean
+}
+
+/**
+ * TASK-3910 — one line of the explain trace. `outcome`: packed (served),
+ * below-threshold, over-budget, search-only (a confident hit that search alone
+ * may not serve: not the top hit, or not a lesson) or far (past the distance cut).
+ */
+export interface ContextTraceRow {
+  slug: string
+  type: KnowledgeType | null
+  score: number | null
+  reasons: ContextReason[]
+  searchRank: number | null
+  distance: number | null
+  outcome: 'packed' | 'below-threshold' | 'over-budget' | 'search-only' | 'far'
 }
 
 /** TASK-3910 — one row of the served-knowledge log. */
@@ -83,6 +110,8 @@ export interface KnowledgeContextResult {
   tookMs: number
   /** Of tookMs, the time spent in hybrid search (embedding the task text included). */
   searchMs: number
+  /** Only with `explain`: every candidate and search hit, best first. */
+  trace?: ContextTraceRow[]
 }
 
 /** TASK-3907 — the few notes that matter for a task or a set of files, or an empty result with the reason. */
@@ -263,6 +292,7 @@ export class KnowledgeContextService {
     }
 
     let searchMs = 0
+    const searchInfo = new Map<string, { rank: number; distance: number | null }>()
     // search — the task text (or the file names) through hybrid search.
     // Scope: every project of the task project's organisation, so a lesson
     // learned in one personal project reaches another, and never one of a
@@ -285,9 +315,13 @@ export class KnowledgeContextService {
         for (const h of r.results) {
           if (rank >= SEARCH_DEPTH) break
           if (!eligible(rowOf(h.slug))) continue
+          searchInfo.set(h.slug, { rank, distance: h.distance })
           if (h.distance !== null && h.distance <= CONTEXT_DISTANCE_CUT) {
-            const bonus = h.type === 'gotcha' || h.type === 'decision' ? 0.1 : 0
-            add(h.slug, 'search', 0.65 - 0.03 * rank + bonus)
+            if (rank === 0 && LESSON_TYPES.has(h.type)) add(h.slug, 'search', 0.75)
+            else if (cands.has(h.slug)) {
+              const bonus = h.type === 'gotcha' || h.type === 'decision' ? 0.1 : 0
+              add(h.slug, 'search', 0.65 - 0.03 * rank + bonus)
+            }
           }
           rank++
         }
@@ -322,6 +356,42 @@ export class KnowledgeContextService {
         cands.size === 0
           ? 'nothing relevant: no note is cited, linked through a feature, guards a file in scope, or is a confident search match'
           : `nothing relevant: ${cands.size} candidate(s), none scored ${MIN_SCORE} or more`
+    }
+    if (input.explain) {
+      const packedSlugs = new Set(packed.items.map((i) => i.slug))
+      const trace: ContextTraceRow[] = []
+      for (const [slug, c] of cands) {
+        const score = combineScore(c)
+        const info = searchInfo.get(slug)
+        trace.push({
+          slug,
+          type: rowOf(slug)?.type ?? null,
+          score,
+          reasons: [...c.reasons].sort(),
+          searchRank: info?.rank ?? null,
+          distance: info?.distance ?? null,
+          outcome: packedSlugs.has(slug)
+            ? 'packed'
+            : score < MIN_SCORE
+              ? 'below-threshold'
+              : 'over-budget'
+        })
+      }
+      for (const [slug, info] of searchInfo) {
+        if (cands.has(slug)) continue
+        trace.push({
+          slug,
+          type: rowOf(slug)?.type ?? null,
+          score: null,
+          reasons: [],
+          searchRank: info.rank,
+          distance: info.distance,
+          outcome:
+            info.distance !== null && info.distance <= CONTEXT_DISTANCE_CUT ? 'search-only' : 'far'
+        })
+      }
+      trace.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (a.searchRank ?? 99) - (b.searchRank ?? 99))
+      result.trace = trace
     }
     if (input.sessionId && !input.asOf) this.logServed(input, result)
     return result

@@ -1,0 +1,16 @@
+{
+  "note": "TASK-3910 follow-up (2026-12-08) — the 10 A/B replay tasks, judged by hand from each real fix's diff and a keyword search of the notes that existed before the task (same org, created before the task's day). helpful = a note that states what the fix needed; empty = the right pack is nothing. misleading = a note that states the behaviour the task overturns. Task text is the before-the-lesson replay prompt held in the replay DB copy.",
+  "tasks": [],
+  "judged": [
+    { "taskId": "TASK-736", "helpful": [], "why": "fix: cmd.exe strips ^ under shell:true on Windows; no earlier note mentions caret, cmd.exe or shell:true quoting" },
+    { "taskId": "TASK-3140", "helpful": ["writing-conversation-header-columns-directly-is-silently-erased-by-the-fold"], "why": "the gotcha is exactly the fix (append a decision turn, refold) — but the replay prompt's acceptance already spells it out" },
+    { "taskId": "TASK-3142", "helpful": [], "why": "fix: validate an explicit workspaceId against registered, non-archived workspaces; the cwd/worktree gotcha is about cwd matching, not explicit ids" },
+    { "taskId": "TASK-1913", "helpful": [], "misleading": ["a-grader-s-verdict-must-map-back-to-a-checkbox-and-every-criterion-must-get-one"], "why": "the learning says an unmentioned criterion defaults to ok as the lesser evil — the exact rule this task overturns" },
+    { "taskId": "TASK-1425", "helpful": [], "why": "fix: FK SqliteError surfaced as 500; add CaptureNotFoundError + 404; no note about it" },
+    { "taskId": "TASK-1421", "helpful": [], "why": "fix: per-type status vocabulary in frontmatter validation; ADRs only carry the status values (data), no rule" },
+    { "taskId": "TASK-1567", "helpful": [], "why": "fix: artifacts-relative capture links; no note about capture link paths" },
+    { "taskId": "TASK-1921", "helpful": [], "why": "fix: git --numstat -z for renames; no note about numstat or rename parsing" },
+    { "taskId": "TASK-2369", "helpful": [], "why": "fix: never pin an empty SHA when git cannot run; no note about it" },
+    { "taskId": "TASK-3139", "helpful": [], "misleading": ["ADR-018-knowledge-layer"], "why": "ADR-018's tool table says knowledge_update auto-bumps lastVerifiedAt and re-pins refs — the behaviour this task removes" }
+  ]
+}

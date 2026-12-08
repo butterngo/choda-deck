@@ -184,6 +184,31 @@ describe('knowledge_context', () => {
     expect(r.items.map((i) => i.slug)).toContain('deploy-gotcha')
   })
 
+  it('search alone serves only the top hit, and only a lesson (TASK-3910)', async () => {
+    await note('deploy-adr', 'decision', 'deploy pipeline decision record')
+    task('TASK-8', 'Fix the deploy step')
+    await drain()
+    const adrOnly = await ctx.build({ taskId: 'TASK-8', explain: true })
+    expect(adrOnly.items).toEqual([])
+    expect(adrOnly.trace?.find((t) => t.slug === 'deploy-adr')?.outcome).toBe('search-only')
+
+    await note('deploy-gotcha-a', 'gotcha', 'deploy pipeline trap one')
+    await note('deploy-gotcha-b', 'gotcha', 'deploy pipeline trap two')
+    await drain()
+    const r = await ctx.build({ taskId: 'TASK-8', explain: true })
+    const searchOnly = r.items.filter((i) => i.reasons.length === 1 && i.reasons[0] === 'search')
+    expect(searchOnly.length).toBeLessThanOrEqual(1)
+    expect(r.items.every((i) => i.type !== 'decision')).toBe(true)
+  })
+
+  it('a learning that is the top hit is served like a gotcha (TASK-3910)', async () => {
+    await note('deploy-learning', 'learning', 'deploy pipeline lesson')
+    task('TASK-9', 'Fix the deploy step')
+    await drain()
+    const r = await ctx.build({ taskId: 'TASK-9' })
+    expect(r.items.map((i) => i.slug)).toEqual(['deploy-learning'])
+  })
+
   it('files in scope reach a gotcha through its refs', async () => {
     await note('ref-trap', 'gotcha', 'a trap', { refs: ['src/a/b.ts'] })
     await drain()
