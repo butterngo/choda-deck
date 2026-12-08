@@ -1052,6 +1052,8 @@ function createAgentMemoryFts(db: Database.Database): void {
 // hypotheses (ruled-out branches persisted, never deleted), and typed evidence
 // that attaches to the investigation or to a specific hypothesis. Not added to
 // SYNCABLE_TABLES — a local debug aid with no remote consumer (ADR-026).
+// TASK-3972 removed the investigation tools and their service; the tables and
+// their rows stay (no destructive migration), nothing writes to them now.
 function createInvestigationTables(db: Database.Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS investigations (

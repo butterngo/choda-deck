@@ -10,6 +10,8 @@ lastVerifiedAt: 2026-05-18
 
 # ADR-011: Inbox Pipeline — raw idea → research → task
 
+> **Status note (2026-12-08, TASK-3972):** the `inbox_research` and `inbox_ready` MCP tools were removed (0 calls in 90 days). The `researching` / `ready` statuses stay valid in the schema and in `inbox_list` filters, but no MCP tool moves an item into them any more; research runs through a linked conversation (`conversation_open`, the `/research-inbox` skill) and the item goes straight from `raw` to `inbox_convert` or `inbox_archive`. The text below is the original decision, kept as history.
+
 ## Context
 
 Butter workflow hiện tại: ý tưởng → `vault/00-Daily/inbox/` (quick capture file) → sau đó đọc lại → chuyển thành task hoặc note. Có 3 vấn đề:

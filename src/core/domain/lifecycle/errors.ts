@@ -48,13 +48,6 @@ export class ConversationNotFoundError extends LifecycleError {
   }
 }
 
-export class ConversationStatusError extends LifecycleError {
-  constructor(id: string, current: string, message: string) {
-    super('CONVERSATION_INVALID_STATUS', `Conversation ${id} is ${current} — ${message}`)
-    this.name = 'ConversationStatusError'
-  }
-}
-
 export class ConversationAddSchemaError extends LifecycleError {
   constructor(message: string) {
     super('CONVERSATION_ADD_SCHEMA', message)
@@ -126,7 +119,13 @@ export class AcAlreadyCheckedError extends LifecycleError {
 
 /** TASK-2595 — the AC's tag does not allow the method the tick claims. */
 export class AcMethodMismatchError extends LifecycleError {
-  constructor(taskId: string, index: number, tag: string, method: string | null, allowed: readonly string[]) {
+  constructor(
+    taskId: string,
+    index: number,
+    tag: string,
+    method: string | null,
+    allowed: readonly string[]
+  ) {
     super(
       'METHOD_MISMATCH',
       `Task ${taskId} AC[${index}] is tagged "${tag}" — method ${method ? `"${method}"` : '(none)'} cannot prove it; use ${allowed.join(' or ')}`
@@ -190,37 +189,6 @@ export class SessionMismatchError extends LifecycleError {
   constructor(sessionId: string, detail: string) {
     super('SESSION_MISMATCH', `Session ${sessionId} ${detail}`)
     this.name = 'SessionMismatchError'
-  }
-}
-
-export class InvestigationNotFoundError extends LifecycleError {
-  constructor(id: string) {
-    super('INVESTIGATION_NOT_FOUND', `Investigation ${id} not found`)
-    this.name = 'InvestigationNotFoundError'
-  }
-}
-
-export class InvestigationStatusError extends LifecycleError {
-  constructor(id: string, current: string, message: string) {
-    super('INVESTIGATION_INVALID_STATUS', `Investigation ${id} is ${current} — ${message}`)
-    this.name = 'InvestigationStatusError'
-  }
-}
-
-export class HypothesisNotFoundError extends LifecycleError {
-  constructor(id: string) {
-    super('HYPOTHESIS_NOT_FOUND', `Hypothesis ${id} not found`)
-    this.name = 'HypothesisNotFoundError'
-  }
-}
-
-export class HypothesisTransitionError extends LifecycleError {
-  constructor(id: string, current: string, target: string) {
-    super(
-      'HYPOTHESIS_INVALID_TRANSITION',
-      `Hypothesis ${id} is ${current} — cannot transition to ${target} (only testing → ruled_out | confirmed is allowed)`
-    )
-    this.name = 'HypothesisTransitionError'
   }
 }
 

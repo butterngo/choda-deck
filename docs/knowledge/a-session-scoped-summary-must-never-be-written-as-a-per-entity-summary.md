@@ -53,4 +53,4 @@ TASK-1621 replaced the sweep with `closeConversations: [{ conversationId, decisi
 
 Still outstanding: `abandonSession` / `session_cancel` retains the sweep with `"Abandoned: <reason>"`. No `resumePoint` leak, but the same blast radius — it will keep marking unrelated open threads `decided`. Tracked as INBOX-1709.
 
-Recovery for already-damaged threads is `conversation_reopen`, which refolds from the message log rather than re-stamping. See [[writing-conversation-header-columns-directly-is-silently-erased-by-the-fold]].
+Recovery for already-damaged threads was a reopen tool (removed in TASK-3972), which refolded from the message log rather than re-stamping. See [[writing-conversation-header-columns-directly-is-silently-erased-by-the-fold]].

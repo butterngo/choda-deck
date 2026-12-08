@@ -8,10 +8,12 @@ createdAt: 2026-06-02
 lastVerifiedAt: 2026-06-02
 affectedFeatureId: feature-readtime-role-projection
 ---
+> **Note (2026-12-08, TASK-3972):** the MCP tool for this projection was removed; the builder it guards stays in `feature-projection-builder.ts`, so the gotcha still applies there.
+
 
 ## Trigger
 
-Adding a new role, or a new derived surface to an existing role, in `feature_projection`.
+Adding a new role, or a new derived surface to an existing role, in the feature projection (`feature-projection-builder.ts`).
 
 ## Context
 

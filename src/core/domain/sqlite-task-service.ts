@@ -20,8 +20,7 @@ import type { WorkspaceOperations } from './interfaces/workspace-repository.inte
 import type {
   InboxLifecycleOperations,
   InboxConvertInput,
-  InboxConvertResult,
-  InboxResearchResult
+  InboxConvertResult
 } from './interfaces/inbox-lifecycle.interface'
 import type {
   ConversationLifecycleOperations,
@@ -44,19 +43,6 @@ import type {
 import { InboxLifecycleService } from './lifecycle/inbox-lifecycle-service'
 import { ConversationLifecycleService } from './lifecycle/conversation-lifecycle-service'
 import { SessionLifecycleService } from './lifecycle/session-lifecycle-service'
-import { InvestigationLifecycleService } from './lifecycle/investigation-lifecycle-service'
-import { InvestigationRepository } from './repositories/investigation-repository'
-import type { InvestigationOperations } from './interfaces/investigation.interface'
-import type {
-  AddEvidenceInput,
-  Evidence,
-  Hypothesis,
-  HypothesisStatus,
-  Investigation,
-  ResolveInvestigationInput,
-  ResolveInvestigationResult,
-  StartInvestigationInput
-} from './investigation-types'
 import {
   assertAcProof,
   flipAcCheckbox,
@@ -171,11 +157,7 @@ import { CounterRepository } from './repositories/counter-repository'
 import { ToolInvocationsRepository } from './repositories/tool-invocations-repository'
 import { SessionEventRepository } from './repositories/session-event-repository'
 import { AgentMemoryRepository, type RankedMemory } from './repositories/agent-memory-repository'
-import type {
-  ToolInvocation,
-  ToolInvocationAggregate,
-  ToolInvocationWindow
-} from './interfaces/tool-invocations-repository.interface'
+import type { ToolInvocation } from './interfaces/tool-invocations-repository.interface'
 import type { SessionEventOperations } from './interfaces/session-event-operations.interface'
 import type {
   AgentMemoryOperations,
@@ -204,7 +186,6 @@ export class SqliteTaskService
     KnowledgeOperations,
     SessionEventOperations,
     AgentMemoryOperations,
-    InvestigationOperations,
     DeployCheckOperations
 {
   private readonly db: Database.Database
@@ -224,11 +205,9 @@ export class SqliteTaskService
   private readonly toolInvocations: ToolInvocationsRepository
   private readonly sessionEvents: SessionEventRepository
   private readonly agentMemories: AgentMemoryRepository
-  private readonly investigations: InvestigationRepository
   private readonly inboxLifecycle: InboxLifecycleService
   private readonly conversationLifecycle: ConversationLifecycleService
   private readonly sessionLifecycle: SessionLifecycleService
-  private readonly investigationLifecycle: InvestigationLifecycleService
   private readonly knowledgeRepo: KnowledgeRepository
   private readonly knowledgeService: KnowledgeService
   private readonly codeRefs: CodeRefRepository
@@ -266,13 +245,6 @@ export class SqliteTaskService
     })
     this.projectMembers = new ProjectMemberRepository(this.db)
     this.deployChecks = new DeployCheckRepository(this.db)
-    this.investigations = new InvestigationRepository(this.db, this.counters)
-    this.investigationLifecycle = new InvestigationLifecycleService(
-      this.db,
-      this.investigations,
-      this.sessions,
-      this.sessionEvents
-    )
     this.inboxLifecycle = new InboxLifecycleService(
       this.db,
       this.inbox,
@@ -352,9 +324,6 @@ export class SqliteTaskService
   }
   async countToolInvocations(): Promise<number> {
     return this.toolInvocations.countToolInvocations()
-  }
-  async queryToolInvocations(window: ToolInvocationWindow): Promise<ToolInvocationAggregate[]> {
-    return this.toolInvocations.queryToolInvocations(window)
   }
 
   async ensureProject(
@@ -666,9 +635,6 @@ export class SqliteTaskService
   }
 
   // ── Inbox lifecycle (composite, transactional) ─────────────────────────────
-  async startInboxResearch(id: string, researcher: string): Promise<InboxResearchResult> {
-    return this.inboxLifecycle.startInboxResearch(id, researcher)
-  }
   async convertInboxToTask(id: string, input: InboxConvertInput): Promise<InboxConvertResult> {
     return this.inboxLifecycle.convertInboxToTask(id, input)
   }
@@ -697,9 +663,6 @@ export class SqliteTaskService
   async signoffConversation(id: string, name: string): Promise<SignoffConversationResult> {
     return this.conversationLifecycle.signoffConversation(id, name)
   }
-  async reopenConversation(id: string): Promise<Conversation> {
-    return this.conversationLifecycle.reopenConversation(id)
-  }
 
   // ── Session lifecycle (composite, transactional) ──────────────────────────
   async startSession(input: StartSessionInput): Promise<StartSessionResult> {
@@ -719,29 +682,6 @@ export class SqliteTaskService
   }
   async resumeSession(id: string): Promise<ResumeSessionResult> {
     return this.sessionLifecycle.resumeSession(id)
-  }
-
-  // ── Investigation lifecycle (ADR-035, stdio-only) ──────────────────────────
-  async startInvestigation(input: StartInvestigationInput): Promise<Investigation> {
-    return this.investigationLifecycle.startInvestigation(input)
-  }
-  async addHypothesis(investigationId: string, description: string): Promise<Hypothesis> {
-    return this.investigationLifecycle.addHypothesis(investigationId, description)
-  }
-  async setHypothesisStatus(hypothesisId: string, status: HypothesisStatus): Promise<Hypothesis> {
-    return this.investigationLifecycle.setHypothesisStatus(hypothesisId, status)
-  }
-  async addEvidence(input: AddEvidenceInput): Promise<Evidence> {
-    return this.investigationLifecycle.addEvidence(input)
-  }
-  async resolveInvestigation(
-    id: string,
-    input: ResolveInvestigationInput
-  ): Promise<ResolveInvestigationResult> {
-    return this.investigationLifecycle.resolveInvestigation(id, input)
-  }
-  async getInvestigation(id: string): Promise<Investigation | null> {
-    return this.investigationLifecycle.getInvestigation(id)
   }
 
   // ── Knowledge ─────────────────────────────────────────────────────────────
