@@ -30,12 +30,24 @@ export interface JudgedTask {
   helpful: string[]
   misleading?: string[]
   why?: string
+  /**
+   * TASK-3911 — 'dev' = seen while designing the pack's rules; 'heldout' = judged
+   * before any knowledge_context output was looked at, never tuned on.
+   */
+  split?: JudgedSplit
+  /** TASK-3911 — the commit of the real fix the judgement was made from. */
+  fixCommit?: string
+  /** Repo of fixCommit when it is not choda-deck. */
+  repo?: string
 }
+
+export type JudgedSplit = 'dev' | 'heldout'
 
 export type JudgedVerdict = 'help' | 'help-buried' | 'miss' | 'noise' | 'abstain-ok'
 
 export interface JudgedRow {
   taskId: string
+  split?: JudgedSplit
   verdict: JudgedVerdict
   served: string[]
   helpfulServed: string[]
@@ -77,6 +89,7 @@ export async function runJudgedEval(
     const misleading = new Set(t.misleading ?? [])
     rows.push({
       taskId: t.taskId,
+      split: t.split,
       verdict: judge(t, served),
       served,
       helpfulServed: served.filter((s) => helpful.has(s)),
@@ -104,21 +117,83 @@ export function formatJudged(rows: JudgedRow[], explain: boolean): string {
       }
     }
   }
-  const n = rows.length
-  const count = (v: JudgedVerdict): number => rows.filter((r) => r.verdict === v).length
-  const served = rows.reduce((a, r) => a + r.served.length, 0)
-  const helpfulServed = rows.reduce((a, r) => a + r.helpfulServed.length, 0)
-  const withHelp = rows.filter((r) => r.verdict !== 'noise' && r.verdict !== 'abstain-ok').length
+  const all = summarizeJudged(rows)
   lines.push(
     '',
-    `pack would help (helpful note served first): ${count('help')}/${withHelp} tasks that had one`,
-    `helpful note served but buried: ${count('help-buried')}, missed: ${count('miss')}`,
-    `pack is pure noise (nothing useful existed, something served): ${count('noise')}/${n - withHelp}`,
-    `correct abstain: ${count('abstain-ok')}/${n - withHelp}`,
-    `precision (helpful / served notes): ${helpfulServed}/${served}`,
-    `misleading notes served: ${rows.reduce((a, r) => a + r.misleadingServed.length, 0)}`
+    `pack would help (helpful note served first): ${all.help}/${all.withHelp} tasks that had one`,
+    `helpful note served but buried: ${all.buried}, missed: ${all.miss}`,
+    `pack is pure noise (nothing useful existed, something served): ${all.noise}/${all.nothing}`,
+    `correct abstain: ${all.abstain}/${all.nothing}`,
+    `precision (helpful / served notes): ${all.helpfulServed}/${all.served}`,
+    `misleading notes served: ${all.misleadingServed}`
   )
+  // TASK-3911 — the same numbers per split, so a rule tuned on dev is checked on held-out.
+  if (rows.some((r) => r.split)) {
+    lines.push('', 'split     tasks  help    buried  miss  noise  abstain  precision  misleading')
+    for (const split of ['dev', 'heldout'] as const) {
+      const s = summarizeJudged(rows.filter((r) => r.split === split))
+      lines.push(
+        `${split.padEnd(8)}  ${String(s.tasks).padStart(5)}  ${`${s.help}/${s.withHelp}`.padEnd(6)}  ${String(s.buried).padStart(6)}  ${String(s.miss).padStart(4)}  ${`${s.noise}/${s.nothing}`.padStart(5)}  ${`${s.abstain}/${s.nothing}`.padStart(7)}  ${`${s.helpfulServed}/${s.served}`.padStart(9)}  ${String(s.misleadingServed).padStart(10)}`
+      )
+    }
+    const unsplit = rows.filter((r) => !r.split).length
+    if (unsplit > 0) lines.push(`(${unsplit} task(s) without a split are counted only in the totals)`)
+  }
   return `${lines.join('\n')}\n`
+}
+
+export interface JudgedSummary {
+  tasks: number
+  /** Tasks that had a helpful note (help + help-buried + miss). */
+  withHelp: number
+  help: number
+  buried: number
+  miss: number
+  /** Tasks where the right pack is nothing (noise + abstain-ok). */
+  nothing: number
+  noise: number
+  abstain: number
+  served: number
+  helpfulServed: number
+  misleadingServed: number
+}
+
+export function summarizeJudged(rows: JudgedRow[]): JudgedSummary {
+  const count = (v: JudgedVerdict): number => rows.filter((r) => r.verdict === v).length
+  const noise = count('noise')
+  const abstain = count('abstain-ok')
+  return {
+    tasks: rows.length,
+    withHelp: rows.length - noise - abstain,
+    help: count('help'),
+    buried: count('help-buried'),
+    miss: count('miss'),
+    nothing: noise + abstain,
+    noise,
+    abstain,
+    served: rows.reduce((a, r) => a + r.served.length, 0),
+    helpfulServed: rows.reduce((a, r) => a + r.helpfulServed.length, 0),
+    misleadingServed: rows.reduce((a, r) => a + r.misleadingServed.length, 0)
+  }
+}
+
+/**
+ * TASK-3911 — problems with a judged fixture meant as an evaluation set: every
+ * task needs a split, the fix commit it was judged from and the reason, and a
+ * task id appears once.
+ */
+export function validateJudgedSet(judged: JudgedTask[]): string[] {
+  const errors: string[] = []
+  const seen = new Set<string>()
+  for (const t of judged) {
+    if (seen.has(t.taskId)) errors.push(`${t.taskId}: listed twice`)
+    seen.add(t.taskId)
+    if (t.split !== 'dev' && t.split !== 'heldout') errors.push(`${t.taskId}: split must be dev or heldout`)
+    if (!t.fixCommit || !/^[0-9a-f]{7,40}$/.test(t.fixCommit)) errors.push(`${t.taskId}: fixCommit missing`)
+    if (!t.why || t.why.trim().length === 0) errors.push(`${t.taskId}: why missing`)
+    if (!Array.isArray(t.helpful)) errors.push(`${t.taskId}: helpful must be a list`)
+  }
+  return errors
 }
 
 export interface ContextEvalDeps {

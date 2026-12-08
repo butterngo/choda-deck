@@ -1,3 +1,5 @@
+import * as fs from 'fs'
+import * as path from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   formatContextEval,
@@ -5,7 +7,11 @@ import {
   judge,
   p95,
   runContextEval,
-  runJudgedEval
+  runJudgedEval,
+  summarizeJudged,
+  validateJudgedSet,
+  type ContextEvalFixture,
+  type JudgedRow
 } from './knowledge-context-eval-command'
 import type { KnowledgeContextInput } from '../../core/domain/knowledge-context'
 
@@ -117,5 +123,86 @@ describe('knowledge context-eval (TASK-3907)', () => {
   it('p95 picks the value at the 95th percentile', () => {
     expect(p95(Array.from({ length: 20 }, (_, i) => i + 1))).toBe(19)
     expect(p95([5])).toBe(5)
+  })
+
+  it('reports help, noise, abstain and precision separately for dev and held-out (TASK-3911)', () => {
+    const row = (taskId: string, split: 'dev' | 'heldout', verdict: JudgedRow['verdict'], served: string[], helpful: string[]): JudgedRow => ({
+      taskId,
+      split,
+      verdict,
+      served,
+      helpfulServed: served.filter((s) => helpful.includes(s)),
+      misleadingServed: [],
+      noise: served.filter((s) => !helpful.includes(s)).length,
+      tokens: 10,
+      trace: undefined
+    })
+    const rows = [
+      row('D1', 'dev', 'help', ['g'], ['g']),
+      row('D2', 'dev', 'abstain-ok', [], []),
+      row('H1', 'heldout', 'miss', ['x'], ['g']),
+      row('H2', 'heldout', 'noise', ['y', 'z'], []),
+      row('H3', 'heldout', 'abstain-ok', [], [])
+    ]
+    expect(summarizeJudged(rows.filter((r) => r.split === 'heldout'))).toMatchObject({
+      tasks: 3,
+      withHelp: 1,
+      help: 0,
+      miss: 1,
+      nothing: 2,
+      noise: 1,
+      abstain: 1,
+      served: 3,
+      helpfulServed: 0
+    })
+    const out = formatJudged(rows, false)
+    const line = (split: string): string => out.split('\n').find((l) => l.startsWith(split)) ?? ''
+    expect(line('dev ').split(/\s+/)).toEqual(['dev', '2', '1/1', '0', '0', '0/1', '1/1', '1/1', '0'])
+    expect(line('heldout').split(/\s+/)).toEqual(['heldout', '3', '0/1', '0', '1', '1/2', '1/2', '0/3', '0'])
+    // Totals are unchanged by the split.
+    expect(out).toContain('precision (helpful / served notes): 1/4')
+    // A fixture with no split prints no split table.
+    expect(formatJudged(rows.map((r) => ({ ...r, split: undefined })), false)).not.toContain('heldout')
+  })
+
+  it('validateJudgedSet names every task without a split, fix commit or reason', () => {
+    expect(
+      validateJudgedSet([
+        { taskId: 'T1', split: 'dev', fixCommit: 'abc1234', helpful: [], why: 'w' },
+        { taskId: 'T1', split: 'dev', fixCommit: 'abc1234', helpful: [], why: 'w' },
+        { taskId: 'T2', helpful: ['g'] }
+      ])
+    ).toEqual([
+      'T1: listed twice',
+      'T2: split must be dev or heldout',
+      'T2: fixCommit missing',
+      'T2: why missing'
+    ])
+  })
+})
+
+// TASK-3911 AC-1/AC-2 — the checked-in judged set itself.
+describe('docs/knowledge-eval/judged-set.json (TASK-3911)', () => {
+  const dir = path.resolve(__dirname, '../../../docs/knowledge-eval')
+  const read = (f: string): ContextEvalFixture => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))
+  const judged = read('judged-set.json').judged ?? []
+
+  it('has at least 20 tasks, 8 helpful and 8 nothing, each with its fix commit, reason and split', () => {
+    expect(validateJudgedSet(judged)).toEqual([])
+    expect(judged.length).toBeGreaterThanOrEqual(20)
+    expect(judged.filter((t) => t.helpful.length > 0).length).toBeGreaterThanOrEqual(8)
+    expect(judged.filter((t) => t.helpful.length === 0).length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('holds out about half, and no held-out task was in a set F1 was designed on', () => {
+    const held = judged.filter((t) => t.split === 'heldout')
+    expect(held.length * 2).toBeGreaterThanOrEqual(judged.length - 1)
+    expect(held.filter((t) => t.helpful.length > 0).length).toBeGreaterThanOrEqual(4)
+    expect(held.filter((t) => t.helpful.length === 0).length).toBeGreaterThanOrEqual(4)
+    const seen = new Set([
+      ...(read('replay-judged.json').judged ?? []).map((t) => t.taskId),
+      ...read('context-tasks.json').tasks.map((t) => t.taskId)
+    ])
+    expect(held.filter((t) => seen.has(t.taskId)).map((t) => t.taskId)).toEqual([])
   })
 })
