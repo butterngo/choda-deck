@@ -61,6 +61,28 @@ describe('knowledge replay (TASK-3910)', () => {
     expect(off).not.toContain('team brain')
   })
 
+  it('every served note is listed even when the first body spends the budget', () => {
+    const item = (slug: string, body: string) => ({
+      slug,
+      type: 'decision' as const,
+      title: `Title ${slug}`,
+      score: 0.8,
+      reasons: ['search' as const],
+      excerpt: `excerpt ${slug}`,
+      body
+    })
+    const on = buildPrompt({
+      taskId: 'TASK-1',
+      title: 'Fix X',
+      body: 'Do the thing.',
+      mode: 'on',
+      pack: [item('long-adr', 'x'.repeat(10_000)), item('second', 'second body')]
+    })
+    expect(on).toContain('### Title second')
+    expect(on).toContain('excerpt second')
+    expect(on).not.toContain('second body')
+  })
+
   it('parses the vitest summary line', () => {
     expect(parseVitestSummary('\u001b[2m      Tests \u001b[22m 2 failed | 5 passed (7)')).toEqual({
       passed: 5,

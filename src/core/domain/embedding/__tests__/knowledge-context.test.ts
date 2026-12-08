@@ -9,7 +9,12 @@ import { ProjectRepository } from '../../repositories/project-repository'
 import { KnowledgeRepository } from '../../repositories/knowledge-repository'
 import { RelationshipRepository } from '../../repositories/relationship-repository'
 import { KnowledgeService } from '../../knowledge-service'
-import { KnowledgeContextService, estimateTokens, packItems } from '../../knowledge-context'
+import {
+  KnowledgeContextService,
+  createdBefore,
+  estimateTokens,
+  packItems
+} from '../../knowledge-context'
 import { EmbeddingStore } from '../embedding-store'
 import { KnowledgeLexicalIndex } from '../lexical-index'
 import type { EmbeddingProvider } from '../embedding-provider.interface'
@@ -184,6 +189,13 @@ describe('knowledge_context', () => {
     await drain()
     const r = await ctx.build({ projectId: 'p1', files: ['src/a/b.ts'] })
     expect(r.items.find((i) => i.slug === 'ref-trap')?.reasons).toContain('refs')
+  })
+
+  it('asOf: a date-only note dated the replayed day is not before it (TASK-3910)', () => {
+    expect(createdBefore('2026-09-07', '2026-09-07T09:41:46.827Z')).toBe(false)
+    expect(createdBefore('2026-09-06', '2026-09-07T09:41:46.827Z')).toBe(true)
+    expect(createdBefore('2026-09-07T08:00:00.000Z', '2026-09-07T09:41:46.827Z')).toBe(true)
+    expect(createdBefore('2026-09-07T10:00:00.000Z', '2026-09-07T09:41:46.827Z')).toBe(false)
   })
 
   it('asOf hides notes written after it; superseded notes never enter', async () => {

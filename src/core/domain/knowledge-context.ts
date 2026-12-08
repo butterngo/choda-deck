@@ -117,6 +117,16 @@ export function estimateTokens(s: string): number {
   return Math.ceil(s.length / 4)
 }
 
+/**
+ * Created strictly before `asOf` (TASK-3910). Most notes carry a date-only
+ * created_at, which means "some time that day": such a note counts only when its
+ * day is before asOf's day, because a note written the same day may be the
+ * lesson of the very task being replayed.
+ */
+export function createdBefore(createdAt: string, asOf: string): boolean {
+  return createdAt.length <= 10 ? createdAt < asOf.slice(0, 10) : createdAt < asOf
+}
+
 export function combineScore(c: Candidate): number {
   return Math.round((c.best + 0.1 * (c.reasons.size - 1)) * 1000) / 1000
 }
@@ -176,7 +186,7 @@ export class KnowledgeContextService {
       return r ?? null
     }
     const eligible = (r: IndexRow | null): r is IndexRow =>
-      !!r && !superseded.has(r.slug) && (!input.asOf || r.created_at < input.asOf)
+      !!r && !superseded.has(r.slug) && (!input.asOf || createdBefore(r.created_at, input.asOf))
 
     const cands = new Map<string, Candidate>()
     const add = (slug: string, reason: ContextReason, score: number): void => {
@@ -262,17 +272,25 @@ export class KnowledgeContextService {
     if (query.trim()) {
       const scope = this.scopeProjects(projectId)
       const searchStarted = Date.now()
-      const r = await this.search(query, SEARCH_DEPTH, {
+      // A replay (asOf) searches deeper and ranks among the notes that existed
+      // then: later notes must not crowd the earlier ones out of the top
+      // SEARCH_DEPTH (TASK-3910).
+      const r = await this.search(query, input.asOf ? SEARCH_DEPTH * 5 : SEARCH_DEPTH, {
         projectIds: [...scope],
         excerpts: false
       })
       searchMs = Date.now() - searchStarted
       if (r.enabled) {
-        r.results.forEach((h, rank) => {
-          if (h.distance === null || h.distance > CONTEXT_DISTANCE_CUT) return
-          const bonus = h.type === 'gotcha' || h.type === 'decision' ? 0.1 : 0
-          add(h.slug, 'search', 0.65 - 0.03 * rank + bonus)
-        })
+        let rank = 0
+        for (const h of r.results) {
+          if (rank >= SEARCH_DEPTH) break
+          if (!eligible(rowOf(h.slug))) continue
+          if (h.distance !== null && h.distance <= CONTEXT_DISTANCE_CUT) {
+            const bonus = h.type === 'gotcha' || h.type === 'decision' ? 0.1 : 0
+            add(h.slug, 'search', 0.65 - 0.03 * rank + bonus)
+          }
+          rank++
+        }
       }
     }
 

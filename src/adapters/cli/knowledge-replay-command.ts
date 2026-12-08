@@ -12,7 +12,7 @@ import type { KnowledgeEvalIo } from './knowledge-eval-command'
 // both times apart from that pack. The run is graded like SWE-bench: the test
 // files the real fix added or changed ("hidden tests") are copied in and run.
 //
-//   knowledge replay prep  --task T --commit C --mode on|off --dir D [--repo R]
+//   knowledge replay prep  --task T --commit C --mode on|off --dir D [--repo R] [--as-of ISO]
 //       worktree at C^ in D (detached), node_modules linked, prompt in D.prompt.md,
 //       manifest in D.replay.json. Nothing in D is touched beyond the checkout.
 //   (an agent works in D from the prompt — run by the caller, never headless here)
@@ -37,6 +37,8 @@ export interface ReplayManifest {
   dir: string
   hiddenTests: string[]
   served: string[]
+  /** When the brain was frozen for this replay (TASK-3910). */
+  asOf?: string
   preparedAt: string
 }
 
@@ -95,13 +97,21 @@ export function buildPrompt(input: {
   if (input.mode === 'on') {
     lines.push('## Knowledge from the team brain (served by knowledge_context)', '')
     if (input.pack.length === 0) lines.push('Nothing relevant was found.', '')
+    // Every served note is listed, as knowledge_context serves it (title, type,
+    // score, excerpt). Bodies stand in for the agent reading the note, best
+    // first, until the budget is spent: one long ADR must not hide the rest of
+    // the pack (TASK-3910 replay finding).
     let budget = PACK_BODY_CHARS
     for (const it of input.pack) {
-      const text = (it.body ?? it.excerpt).trim()
-      const cut = text.length > budget ? `${text.slice(0, Math.max(0, budget))}…` : text
-      budget -= cut.length
-      lines.push(`### ${it.title} (${it.type}, score ${it.score})`, '', cut, '')
-      if (budget <= 0) break
+      lines.push(`### ${it.title} (${it.type}, score ${it.score})`, '')
+      const text = (it.body ?? '').trim()
+      if (budget > 0 && text) {
+        const cut = text.length > budget ? `${text.slice(0, budget)}…` : text
+        budget -= cut.length
+        lines.push(cut, '')
+      } else {
+        lines.push(it.excerpt.trim(), '')
+      }
     }
   }
   return lines.join('\n')
@@ -261,12 +271,29 @@ export async function knowledgeReplayCommand(
       const notes = await d.notes()
       const body = stripCitations(task.body, notes)
       const title = stripCitations(task.title, notes)
+      // asOf: when the brain is frozen. Default the task's creation; a note dated
+      // that same day is left out (createdBefore), it may be this task's lesson.
+      const asOf = f.get('as-of') ?? task.createdAt
+      // A note's body as it was at the base commit, when the repo holds it then:
+      // a note written before the task may have been edited after the fix.
+      const bodyAtBase = (slug: string): string | null => {
+        try {
+          const raw = execFileSync(
+            'git',
+            ['-C', repo, 'show', `${base}:docs/knowledge/${slug}.md`],
+            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+          )
+          return raw.replace(/^---[\s\S]*?\n---\r?\n/, '').trim()
+        } catch {
+          return null
+        }
+      }
       const pack =
         mode === 'on'
           ? await Promise.all(
-              (await d.pack(taskId, task.createdAt)).map(async (it) => ({
+              (await d.pack(taskId, asOf)).map(async (it) => ({
                 ...it,
-                body: (await d.noteBody(it.slug)) ?? undefined
+                body: bodyAtBase(it.slug) ?? (await d.noteBody(it.slug)) ?? undefined
               }))
             )
           : []
@@ -280,6 +307,7 @@ export async function knowledgeReplayCommand(
         dir: path.resolve(dir),
         hiddenTests,
         served: pack.map((p) => p.slug),
+        asOf,
         preparedAt: new Date().toISOString()
       }
       fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
