@@ -74,8 +74,8 @@ unresolved endpoints (passed; for knowledge_lint):
   - companion-status-must-be-honest-never-render-fake-live-when-the-api-loop-is-down ABOUT feature-companion-cockpit
   - an-n-api-native-module-must-not-be-rebuilt-for-electron-only-a-v8-nan-one ABOUT feature-companion-cockpit
 not named (orgs outside personal, jsp):
-  ichiba: 5 edge(s)
-  mantu: 10 edge(s)
+  employer-a: 5 edge(s)
+  employer-b: 10 edge(s)
 ```
 
 - **2 violations**, both `feature IN feature`, in another org's project (not named here).

@@ -220,7 +220,7 @@ Rounds: 3 · evidence: ~25 citations across code (17), skills (3), tasks/inbox (
 |---|---|---|
 | conversation | Butter: "trên companion sẽ có 1 cái daily report kiểu hôm qua xong những gì, hôm nay sẽ làm những gì, sẽ scan hết projects phải chắc được việc còn tồn đọng" | [conversation CONV-1792717131156-1 MSG-1792717479980-6] |
 | chat decisions | outstanding = stuck tasks + yesterday's unfinished plan items + git per workspace + raw inbox; display = per-project summary, expandable, oldest first; a new Today screen as the landing page, computed live, no snapshots | AskUserQuestion 2026-10-23 |
-| data (live, 2026-10-23 01:05 +07) | scale across 14 projects: 151 IMPLEMENTED not DONE · 5 IN-PROGRESS with no active session · 3 active sessions (oldest 2026-05-18) · 6 overdue · 409 raw inbox (bpa 180, choda-deck 103, global 71) | readonly query on data/database/choda-deck.db |
+| data (live, 2026-10-23 01:05 +07) | scale across 14 projects: 151 IMPLEMENTED not DONE · 5 IN-PROGRESS with no active session · 3 active sessions (oldest 2026-05-18) · 6 overdue · 409 raw inbox (work-project-b 180, choda-deck 103, global 71) | readonly query on data/database/choda-deck.db |
 | code | the adapter's rule for git: a git failure is 409, never `200 + []`, because empty reads as "clean" — the same rule makes "no outstanding work" provable | src/adapters/companion/workspace-commits.ts:4-11 |
 | code | stale-session detection exists (active > 3 days AND a merge names the task) | src/core/domain/activity/session-reconcile.ts:5-10 |
 | code | waiting Claude sessions are already readable from attention files | src/adapters/companion/attention.ts:5-14 |
@@ -279,7 +279,7 @@ Unproven assumptions added: gh account access per repo is not solved in v1 (show
 Companion Today screen mockup: https://claude.ai/artifact/DhZ965R86dUSG4YPq63UuT (built from real data, 2026-10-23 01:05–02:10 +07).
 
 Git measured across all 30 registered workspaces (read-only `git status --porcelain` + `git branch --no-merged <default>`):
-- 25 scanned · 3 folders missing (mantu365-tools, ActivityManagement, search-engine-api) · 2 not a git repo (ichiba-k8s, http-proxy).
-- New edge 17: a workspace nested inside another workspace's repo (tms FE at C:/dev/test/tms/fe inside BE's C:/dev/test/tms) reports the same repo twice — dedupe by `git rev-parse --show-toplevel`.
+- 25 scanned · 3 folders missing (work-tools-b, work-project-g, work-project-h-api) · 2 not a git repo (employer-a-k8s, http-proxy).
+- New edge 17: a workspace nested inside another workspace's repo (work-project-d FE at C:/dev/test/work-project-d/fe inside BE's C:/dev/test/work-project-d) reports the same repo twice — dedupe by `git rev-parse --show-toplevel`.
 - Default branch differs per repo (master vs main) — resolve from `origin/HEAD`, not hard-coded.
 - IMPLEMENTED-not-DONE re-read at 02:05: 157 (juvenis-maxime 39 → 45 since 01:05) — the screen must be computed live.

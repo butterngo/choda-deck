@@ -18,7 +18,7 @@ Before this decision, conversations were tracked manually in `conversation.md` �
 
 The initial M1 implementation (TASK-504) shipped `conversation_open/add/decide` MCP tools with automatic export to `conversation.md` on every mutation. This was a transitional approach — keeping the file-based pattern alive while building the SQLite layer.
 
-After dogfooding with the automation-rule project, the export was reconsidered:
+After dogfooding with the work-project-a project, the export was reconsidered:
 
 - AI reads conversations via `conversation_read` / `conversation_list` — file not needed
 - `project_context` aggregates open conversations directly from SQLite
@@ -123,7 +123,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant SessionA as Session A (choda-deck)
-    participant SessionB as Session B (automation-rule)
+    participant SessionB as Session B (work-project-a)
     participant DB as SQLite
 
     SessionB->>DB: conversation_add(CONV-X, message)

@@ -23,13 +23,13 @@ Runbook is passive — Butter must remember to look it up. The skill makes looku
 Global, user-scope:
 
 ```
-C:\Users\hngo1_mantu\.claude\skills\playwright-pilot\
+C:\Users\<user>\.claude\skills\playwright-pilot\
 ├── SKILL.md             # trigger desc + 5-step operator flow
 └── references/
     └── extending.md     # onboarding checklist for new FE projects + known limits
 ```
 
-`~/.claude/skills/` is read by Claude Code in **every** repo, every session — pilot pattern is portable across choda-deck, remote-workflow, and any future FE project Butter onboards.
+`~/.claude/skills/` is read by Claude Code in **every** repo, every session — pilot pattern is portable across choda-deck, work-project-a-fe, and any future FE project Butter onboards.
 
 ## Trigger surface
 

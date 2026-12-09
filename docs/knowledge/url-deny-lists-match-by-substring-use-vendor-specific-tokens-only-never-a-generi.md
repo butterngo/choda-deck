@@ -58,8 +58,8 @@ their hosts are added. That is the intended failure direction (noise, not loss).
 
 ## Related
 
-- `redact-persisted-request-headers-by-allow-list-not-deny-list` (automation-rule /
-  workflow-engine) reaches the opposite conclusion for a different layer, and the contrast is
+- `redact-persisted-request-headers-by-allow-list-not-deny-list` (work-project-a /
+  work-project-a-be) reaches the opposite conclusion for a different layer, and the contrast is
   the useful part: **secrets** need an allow-list, because an unknown header is guilty until
   proven safe. **Noise** needs a deny-list, because an unknown URL is innocent until proven
   worthless. Inverting either one loses data.

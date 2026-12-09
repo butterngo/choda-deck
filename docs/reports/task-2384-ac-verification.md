@@ -12,8 +12,8 @@ permission/answer, shown on the decide screen under the daily-digest block.
 
 | # | Criterion | Evidence |
 |---|---|---|
-| 0 | Route: fresh sessions oldest first, 13 h old dropped, workspace by cwd or null | `attention.test.ts`: waiting 5 min, unknown cwd 2 min and finished 1 min sessions come back in that order; the 13 h file is dropped; a companion subfolder maps to `choda-deck-companion`, an unknown folder to null; `choda-deckX` does not match `choda-deck`. **Live** after the service restart: `GET /attention` returned a real session in `headless-cms` waiting since 13:31 local |
-| 1 | Decide screen: sessions block below digest, above improve, with state and age; absent when none | `decide-view.test.tsx`: block order by DOM position; row "headless-cms … chờ quyền / câu trả lời 4 phút"; no sessions → no block |
+| 0 | Route: fresh sessions oldest first, 13 h old dropped, workspace by cwd or null | `attention.test.ts`: waiting 5 min, unknown cwd 2 min and finished 1 min sessions come back in that order; the 13 h file is dropped; a companion subfolder maps to `choda-deck-companion`, an unknown folder to null; `choda-deckX` does not match `choda-deck`. **Live** after the service restart: `GET /attention` returned a real session in `work-project-e` waiting since 13:31 local |
+| 1 | Decide screen: sessions block below digest, above improve, with state and age; absent when none | `decide-view.test.tsx`: block order by DOM position; row "work-project-e … chờ quyền / câu trả lời 4 phút"; no sessions → no block |
 
 ## Needs a human — 1
 

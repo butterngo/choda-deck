@@ -22,7 +22,7 @@ lastVerifiedAt: 2026-06-03
 
 ## Context
 
-The unified-knowledge-graph-v2 program ran as a numbered set of "pillars" (P1 unified store, P2 code_ref layer, P5 read-time projection, P6 inbox), validated through two pilots on live data (PIM `feature-crawler-list-ui-enhancements`, choda-deck `feature-readtime-role-projection`). Its planning document — `ADR-NNN-unified-knowledge-graph-v2` with a §6 open-questions section — **was never persisted as a file** (the same fate as PILOT-1's `PILOT-SUMMARY.md`, which TASK-996 reconstructed into `docs/pillar5-pilot-summary.md`). It survived only as references from task bodies and pilot nodes.
+The unified-knowledge-graph-v2 program ran as a numbered set of "pillars" (P1 unified store, P2 code_ref layer, P5 read-time projection, P6 inbox), validated through two pilots on live data (work-project-c `feature-crawler-list-ui-enhancements`, choda-deck `feature-readtime-role-projection`). Its planning document — `ADR-NNN-unified-knowledge-graph-v2` with a §6 open-questions section — **was never persisted as a file** (the same fate as PILOT-1's `PILOT-SUMMARY.md`, which TASK-996 reconstructed into `docs/pillar5-pilot-summary.md`). It survived only as references from task bodies and pilot nodes.
 
 TASK-999 is the meta-task that freezes that program: resolve §6, assign a real ADR number, flip PROPOSED → ACCEPTED, and calibrate the Pillar-5 confidence against pilot evidence. With no source file to edit, this ADR **reconstructs the decisions from the surviving authoritative sources** — the §6 verdict table carried verbatim in the TASK-999 body, `docs/pillar5-pilot-summary.md`, the shipped schema, and the per-area ADRs — rather than re-deriving lost pillar prose. It is a *consolidation* ADR: it records what shipped and what was decided, and points to where each pillar's detail actually lives.
 
@@ -42,7 +42,7 @@ Edges are auto-wired by `knowledge_create` from structured frontmatter (the migr
 | Pillar | What it is | Status | Authoritative detail |
 |---|---|---|---|
 | **P1 — Unified store** | One SQLite graph; deprecate graphify's separate `graph.json` | Decided (ADR-033); execution open | ADR-033 (deprecation decision), TASK-991 (execute) — label `p1-unified-store` |
-| **P2 — code_ref / TOUCHES** | Code anchors via REALIZES → TOUCHES → `code_ref`; full-dotted-symbol rule (Pillar 2c) for deep namespaces; line-drift tolerance | Shipped + pilot-confirmed | `code-ref-tools.ts`; B1 claim confirmed on live PIM data |
+| **P2 — code_ref / TOUCHES** | Code anchors via REALIZES → TOUCHES → `code_ref`; full-dotted-symbol rule (Pillar 2c) for deep namespaces; line-drift tolerance | Shipped + pilot-confirmed | `code-ref-tools.ts`; B1 claim confirmed on live work-project-c data |
 | **P5 — Read-time role projection** | One feature node → CEO/dev/tester views with structural M3/M4 guards + honesty section | Shipped | ADR Pillar-5 in `feature-projection.ts`; TASK-994/995/996/1025; `docs/pillar5-pilot-summary.md` |
 | **P6 — Inbox** | Workspace-nullable inbox + progressive localization | Open | TASK-993 — label `p6-inbox` |
 

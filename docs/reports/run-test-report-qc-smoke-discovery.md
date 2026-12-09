@@ -16,9 +16,9 @@ Goal 2 of 4 (Butter, 2026-10-21). Thread: CONV-1792553864229-255. Mockup (Test r
 |---|---|---|
 | conversation | thread opened, no messages yet | [conversation CONV-1792553864229-255] |
 | user | the ask; smoke runs on QC | chat 2026-10-21 |
-| skill | a QC build is a workflow dispatch `gh workflow run ci-api.yaml --ref <branch> -f BUILD_IMAGE_QC_V1=YES`; QC rolls out from CI (C5 `deployment.apps/<svc> restarted`); the ref can be any branch, so the run branch could reach QC before merge | ~/.claude/skills/ichiba-deploy/SKILL.md Phase C (C1, C5) |
-| record | the last QC verification of bpa-engine was done by hand: Chrome on test-seller, `fetch` to `https://test-api.ichiba.net/bpa/tung-nike-store/...` with the session cookie, creating throwaway types named `zz_test_2542_*` | C:/dev/insfrastrucure/ichiba/docs/deploys/2026-10-20-bpa-engine-qc-task2543-2544.md:16-41 |
-| map | QC DB of bpa-engine is 10.29.70.110 and was migrated by a guarded script; QC Rancher is reachable without PAM | vault/10-Projects/ichiba-devops/prod-investigation-map.md:76,108 |
+| skill | a QC build is a workflow dispatch `gh workflow run ci-api.yaml --ref <branch> -f BUILD_IMAGE_QC_V1=YES`; QC rolls out from CI (C5 `deployment.apps/<svc> restarted`); the ref can be any branch, so the run branch could reach QC before merge | ~/.claude/skills/employer-a-deploy/SKILL.md Phase C (C1, C5) |
+| record | the last QC verification of work-project-b-be was done by hand: Chrome on test-seller, `fetch` to `https://test-api.employer-a.net/work-project-b/tung-nike-store/...` with the session cookie, creating throwaway types named `zz_test_2542_*` | C:/dev/insfrastrucure/employer-a/docs/deploys/2026-10-20-work-project-b-be-qc-task2543-2544.md:16-41 |
+| map | QC DB of work-project-b-be is 10.29.70.110 and was migrated by a guarded script; QC Rancher is reachable without PAM | vault/10-Projects/employer-a-devops/prod-investigation-map.md:76,108 |
 | tool | `feature_projection(role=tester)` returns `regressionScope` = the titles of the feature's shipped tasks (5 for journey-lead-to-delivered), without the tests that guard them | tool call 2026-10-21 |
 | goal 3 | AC coverage states (covered / weak / open / human) come from goal 3's `acs` | docs/reports/task-sequence-and-test-cases-discovery.md (Contract settled) |
 
@@ -26,9 +26,9 @@ Goal 2 of 4 (Butter, 2026-10-21). Thread: CONV-1792553864229-255. Mockup (Test r
 | # | Dimension | Score | Why exactly this — evidence | What it needs to reach 9 |
 |---|---|---|---|---|
 | 1 | Problem & value | 9 | Butter's words; today a QC check is a hand-run Chrome session whose only record is a deploy file | — |
-| 2 | Scope & boundary | 5 | QC exists for Ichiba services only; choda-deck / companion / JM have no QC | D4 |
+| 2 | Scope & boundary | 5 | QC exists for employer-a services only; choda-deck / companion / JM have no QC | D4 |
 | 3 | Technical contract | 5 | dispatch, QC host and API shape known; auth for an unattended smoke unknown | D2 |
-| 4 | Prior art | 8 | ichiba-deploy C/E phases, the 2026-10-20 QC record, tester projection | — |
+| 4 | Prior art | 8 | employer-a-deploy C/E phases, the 2026-10-20 QC record, tester projection | — |
 | 5 | Edges & failure | 4 | QC down, CI runner disk full (2026-10-16), test data left behind, smoke before merge vs after | D1, D3 |
 | 6 | NFR | 4 | security of a QC credential; writes on a shared QC | D2, D3 |
 | 7 | Acceptance criteria | 2 | none | blocked |
@@ -57,12 +57,12 @@ D1 when the QC smoke runs · D2 how it authenticates · D3 whether it may write 
 |---|---|---|
 | conversation | no human messages in the thread | [conversation CONV-1792553864229-255] |
 | user | D1 before merge, from the run branch: after the PRs open, one question, then build-qc from the run branch, QC migration if any (asked first), smoke, results into the PR and the report; Butter merges after a green smoke · D2 the logged-in test-seller Chrome tab through Claude in Chrome, no new credential · D3 writes allowed, names `zz_test_<task>_<id>` in the test workspace, ids recorded, nothing else touched · D4 a project with no QC runs the smoke locally against the real app and says env = local | AskUserQuestion answers, 2026-10-21 |
-| repo | QC builds exist for bpa-engine (`ci-api.yaml`), remote-bpa (`ci-seller.yaml`), headless-cms (`ci-api.yaml`), remote-headless-cms; workflow-engine, NewJuvenisMaxime and JuvenisMaxime.AI have none | `.github/workflows/*` grep for BUILD_IMAGE_QC / build-qc, 2026-10-21 |
-| code | bpa-engine does not migrate on start-up (no `Migrate` in Program.cs), so a QC smoke after a schema change needs the migration run first | C:/dev/test/bpa-engine/src/BpaEngine/Program.cs grep |
-| record | QC is one shared environment (test-seller / test-api); a branch build replaces what everyone on QC sees until the next build | deploys/2026-10-20-bpa-engine-qc-task2543-2544.md:5-6 ("Rollback (QC): re-dispatch build-qc from master") |
+| repo | QC builds exist for work-project-b-be (`ci-api.yaml`), remote-work-project-b (`ci-seller.yaml`), work-project-e (`ci-api.yaml`), remote-work-project-e; work-project-a-be, NewJuvenisMaxime and JuvenisMaxime.AI have none | `.github/workflows/*` grep for BUILD_IMAGE_QC / build-qc, 2026-10-21 |
+| code | work-project-b-be does not migrate on start-up (no `Migrate` in Program.cs), so a QC smoke after a schema change needs the migration run first | C:/dev/test/work-project-b-be/src/WorkProjectBEngine/Program.cs grep |
+| record | QC is one shared environment (test-seller / test-api); a branch build replaces what everyone on QC sees until the next build | deploys/2026-10-20-work-project-b-be-qc-task2543-2544.md:5-6 ("Rollback (QC): re-dispatch build-qc from master") |
 
 ### Contract settled
-- **Smoke spec, written at planning time** in the goal body as `## Smoke`: `env: qc | local`, `base:` (QC: `https://test-api.ichiba.net/bpa/<workspace>`; local: start command + base URL), and a table `| # | check | call | expect |`. /choda-plan writes it; a goal that changes no runtime surface writes `Smoke: n/a — <reason>`.
+- **Smoke spec, written at planning time** in the goal body as `## Smoke`: `env: qc | local`, `base:` (QC: `https://test-api.employer-a.net/work-project-b/<workspace>`; local: start command + base URL), and a table `| # | check | call | expect |`. /choda-plan writes it; a goal that changes no runtime surface writes `Smoke: n/a — <reason>`.
 - **/choda-autopilot §6.0, after the PRs open:**
   1. one 🟡 decision notice "deploy run branch to QC for smoke?" naming that QC is shared and will run the branch until master is rebuilt;
   2. on yes: dispatch build-qc from the run branch per repo, wait for C3–C5 (job success, image pushed, `restarted`); a CI failure → 🔴, smoke not run;
@@ -81,8 +81,8 @@ D1 when the QC smoke runs · D2 how it authenticates · D3 whether it may write 
 |---|---|---|---|---|
 | 1 | Problem & value | 9 | carried | — |
 | 2 | Scope & boundary | 9 | D1-D4; out: prod smoke, load/perf tests, automatic cleanup of `zz_test_*` when no delete API exists, a QC for repos without one | — |
-| 3 | Technical contract | 9 | above; dispatch command and checks (ichiba-deploy C1-C5), QC host and cookie auth (2026-10-20 record), migration rule (Program.cs) | — |
-| 4 | Prior art | 9 | ichiba-deploy phases C/E, the 2026-10-20 QC verification, tester projection, goal 3's AC rule | — |
+| 3 | Technical contract | 9 | above; dispatch command and checks (employer-a-deploy C1-C5), QC host and cookie auth (2026-10-20 record), migration rule (Program.cs) | — |
+| 4 | Prior art | 9 | employer-a-deploy phases C/E, the 2026-10-20 QC verification, tester projection, goal 3's AC rule | — |
 | 5 | Edges & failure | 9 | CI fails (runner disk, 2026-10-16) → 🔴 not run; no logged-in tab → 🟡 waits; migration needed → waits for Butter; shared QC → asked first and named; repo without QC → local; smoke fails → PR comment + red tile, never auto-merged; re-run → new `ranAt`, old data ids kept | — |
 | 6 | NFR | 9 | security: no new credential, cookie never stored or logged; data: only `zz_test_*` writes; availability: QC shared — deploy asked first; observability: report + PR comment + notice; perf: smoke ≤ ~10 calls | — |
 | 7 | Acceptance criteria | 9 | drafts for the plan: report frontmatter shape, `/runs report` null vs present, tiles from frontmatter, autopilot notice texts, `Smoke: n/a` handling | — |

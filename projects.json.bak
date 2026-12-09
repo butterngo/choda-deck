@@ -1,19 +1,19 @@
 {
-  "contentRoot": "C:\\Users\\hngo1_mantu\\vault",
+  "contentRoot": "C:\\Users\\<user>\\vault",
   "projects": [
     {
-      "id": "automation-rule",
+      "id": "work-project-a",
       "name": "Automation Rule",
       "workspaces": [
         {
-          "id": "workflow-engine",
+          "id": "work-project-a-be",
           "label": "BE",
-          "cwd": "C:\\dev\\test\\workflow-engine"
+          "cwd": "C:\\dev\\test\\work-project-a-be"
         },
         {
-          "id": "remote-workflow",
+          "id": "work-project-a-fe",
           "label": "FE",
-          "cwd": "C:\\dev\\test\\remote-workflow"
+          "cwd": "C:\\dev\\test\\work-project-a-fe"
         }
       ]
     },
@@ -40,13 +40,13 @@
       ]
     },
     {
-      "id": "mantu",
-      "name": "Mantu",
+      "id": "employer-b",
+      "name": "employer-b",
       "workspaces": [
         {
-          "id": "ActivityManagement",
+          "id": "work-project-g",
           "label": "Main",
-          "cwd": "C:\\dev\\ActivityManagement"
+          "cwd": "C:\\dev\\work-project-g"
         }
       ]
     }

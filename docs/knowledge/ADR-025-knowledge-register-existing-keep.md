@@ -40,7 +40,7 @@ Reasoning:
 
 1. **Root cause is not a bug.** Failures = strict frontmatter validation rejecting incomplete user input. Error messages already name the bad field. The user fixed it in 2 iterations.
 2. **N=3 is below the classifier floor.** `stats-service.ts:9` sets `FLOOR_CALLS=5` — a tool with <5 calls cannot be classified `broken` regardless of error rate. The task was triggered by raw error rate from the report's per-tool table, not by the `brokenTools` classification.
-3. **Use case is inherently sparse.** Tool exists for one-time ADR backfill (e.g. ingesting `workflow-engine` ADRs into an `automation-rule` workspace). 3 calls/all-time is not "broken", it's "rarely needed and currently dormant".
+3. **Use case is inherently sparse.** Tool exists for one-time ADR backfill (e.g. ingesting `work-project-a-be` ADRs into an `work-project-a` workspace). 3 calls/all-time is not "broken", it's "rarely needed and currently dormant".
 4. **No worktree-guard interaction.** Hypothesis from task body (TASK-685/686 worktree guard blocking register-existing) is wrong — failures are pure parse errors, not guard rejections.
 
 ## Why not other options

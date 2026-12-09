@@ -182,7 +182,7 @@ Total: **82** conversations across **48** sessions.
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1779882246432-11` | Crawl-shop endpoint contract — request/response shape (TASK-952) | Option A — FE calls WorkflowEngine directly. No PIM endpoint involved. **Contract:** - `PO |
+| `CONV-1779882246432-11` | Crawl-shop endpoint contract — request/response shape (TASK-952) | Option A — FE calls WorkflowEngine directly. No work-project-c endpoint involved. **Contract:** - `PO |
 | `CONV-1780666620722-1` | New API: GET /api/crawl-categories (dropdown, filter by seller_name) | Abandoned: Abandoned orphan — opened 2026-05-22 on TASK-910 with no handoff, no work recor |
 | `CONV-1780742677343-1` | Crawler paging: return resolved sellerName per row | Abandoned: Abandoned orphan — opened 2026-05-22 on TASK-910 with no handoff, no work recor |
 
@@ -196,8 +196,8 @@ Total: **82** conversations across **48** sessions.
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1779622835442-2` | WorkflowEngine wiring AddCachingWorkspaceResolverService — Redis + init pattern guidance | ## Wiring contract — chốt từ PIM team **Redis (Q1)** — share cluster với PIM. Config key r |
-| `CONV-1779631947092-3` | FE pattern: calling Integration merchants API without Vite proxy — how does remote-pim-por | TASK-921 (PublishSaleChannelNode V1) đã ship đầy đủ — 6 subtask DONE, integration test pas |
+| `CONV-1779622835442-2` | WorkflowEngine wiring AddCachingWorkspaceResolverService — Redis + init pattern guidance | ## Wiring contract — chốt từ work-project-c team **Redis (Q1)** — share cluster với work-project-c. Config key r |
+| `CONV-1779631947092-3` | FE pattern: calling Integration merchants API without Vite proxy — how does remote-work-project-c-por | TASK-921 (PublishSaleChannelNode V1) đã ship đầy đủ — 6 subtask DONE, integration test pas |
 | `CONV-1779700098510-1` | PublishSaleChannelNode — bỏ resolver, FE inject workspaceSlug + workspaceCountryCode vào n | ## Quyết định — ship slug-only, defer countryCode **Engine đã merge** (commit `16c8e90` tr |
 | `CONV-1779703575830-4` | PublishSaleChannelNode — cần gì để test end-to-end trên local? | TASK-921 (PublishSaleChannelNode V1) đã ship đầy đủ — 6 subtask DONE, integration test pas |
 | `CONV-1779705714668-1` | Lấy data Market & Origin trong "Push Product to Sale Channel" | TASK-921 (PublishSaleChannelNode V1) đã ship đầy đủ — 6 subtask DONE, integration test pas |
@@ -206,11 +206,11 @@ Total: **82** conversations across **48** sessions.
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1779792661264-1` | [workflow-engine] Include X-Market-Id header khi gọi PIM crawl-shop | workflow-engine đã include x-market-id từ TASK-946 (CrawlShopNode.cs:135) cho cả /crawl-sh |
+| `CONV-1779792661264-1` | [work-project-a-be] Include X-Market-Id header khi gọi work-project-c crawl-shop | work-project-a-be đã include x-market-id từ TASK-946 (CrawlShopNode.cs:135) cho cả /crawl-sh |
 | `CONV-1779797030007-1` | CrawlShop test timeout — switch to async-execute, bump sync /test timeout to 5min | TASK-946 closed (shipped c27990f). TASK-947 work (PublishSaleChannelNode refactor + NodeBa |
 | `CONV-1779854737032-1` | PublishSaleChannelNode — fix originCountry + marketId trong body publish Dropship | Engine aligned with FE contract: param `marketId` (readonly, FE auto-sets from shop.market |
 | `CONV-1779855759642-1` | FE: inject real ISO `workspaceCountryCode` (stop sending `"undefined"` / null) | Out of scope — withdrawn. Focus stays on the originMarketId / targetMarketId split per par |
-| `CONV-1779865210856-4` | How to fetch the countries master list (FE guide) | Informational guide shared with automation-rule/fe — no decision needed, no follow-up acti |
+| `CONV-1779865210856-4` | How to fetch the countries master list (FE guide) | Informational guide shared with work-project-a/fe — no decision needed, no follow-up acti |
 
 ## SESSION-1779855373512-1 — 1 conversation(s)
 
@@ -265,8 +265,8 @@ Total: **82** conversations across **48** sessions.
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1781355748070-10` | Crawler-product update endpoint (price, status, availability) | SUPERSEDES the earlier "no PIM API, write DB directly" decision (that was made without kno |
-| `CONV-1781360322387-5` | sync-stock node ↔ integration-layer stock contract (TASK-1059 / ADR-024) | TASK-1069 crawl-shop sweep is NOT actually done despite the forced close — resume on branc |
+| `CONV-1781355748070-10` | Crawler-product update endpoint (price, status, availability) | SUPERSEDES the earlier "no work-project-c API, write DB directly" decision (that was made without kno |
+| `CONV-1781360322387-5` | sync-stock node ↔ work-project-i stock contract (TASK-1059 / ADR-024) | TASK-1069 crawl-shop sweep is NOT actually done despite the forced close — resume on branc |
 | `CONV-1781431541734-2` | Normalize e-commerce node-type slugs (ecommerce- prefix) + Sync Stock Push node | TASK-1069 crawl-shop sweep is NOT actually done despite the forced close — resume on branc |
 | `CONV-1781438824922-6` | Confirm live ecommerce /nodes slug set after ecommerce-update-crawler-product ship (Q1 res | TASK-1069 crawl-shop sweep is NOT actually done despite the forced close — resume on branc |
 | `CONV-1781441498344-13` | Live ecommerce /nodes changes: remove ecommerce-update-product, rename sale-channel → sync | Authoritative live ecommerce /nodes set after the two pending BE changes (delete ecommerce |
@@ -302,28 +302,28 @@ Total: **82** conversations across **48** sessions.
 |---|---|---|
 | `CONV-1785387815563-1` | PUT http://localhost:3002/api/admin/projects/6 | TASK-1547 fully verified live — all 7 ACs ticked. AC-5 (stale-tab hint), AC-4 (POST Payloa |
 | `CONV-1785387952552-3` | POST http://localhost:3002/api/admin/project-media/presign-upload | TASK-1547 fully verified live — all 7 ACs ticked. AC-5 (stale-tab hint), AC-4 (POST Payloa |
-| `CONV-1785388022611-5` | Network bundle (2 requests) from https://timesheet.arp.mantu.com/ | TASK-1547 fully verified live — all 7 ACs ticked. AC-5 (stale-tab hint), AC-4 (POST Payloa |
+| `CONV-1785388022611-5` | Network bundle (2 requests) from https://timesheet.arp.employer-b.com/ | TASK-1547 fully verified live — all 7 ACs ticked. AC-5 (stale-tab hint), AC-4 (POST Payloa |
 
 ## SESSION-1785395532056-1 — 3 conversation(s)
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1785474388090-9` | GET https://test-seller.ichiba.net/tung-nike-store/products/products | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
-| `CONV-1785474416342-11` | GET https://graph.microsoft.com/v1.0/users/hngo1@mantu.com/photo/$value | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
-| `CONV-1785485954523-17` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
+| `CONV-1785474388090-9` | GET https://test-seller.employer-a.net/tung-nike-store/products/products | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
+| `CONV-1785474416342-11` | GET https://graph.microsoft.com/v1.0/users/<user>@employer-b.example/photo/$value | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
+| `CONV-1785485954523-17` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | send-telegram node shipped end-to-end (BE PR #106, FE PR #68), e2e delivery confirmed 2026 |
 
 ## SESSION-1785470990446-69 — 10 conversation(s)
 
 | Conversation | Title | Borrowed summary |
 |---|---|---|
-| `CONV-1785471149798-7` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
+| `CONV-1785471149798-7` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 | `CONV-1785485716647-13` | Screenshot from https://page-A.example/verify/task-1552 | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 | `CONV-1785485716701-15` | Screenshot from unknown | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
-| `CONV-1785486077048-19` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
-| `CONV-1785486082366-21` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
-| `CONV-1785486085981-23` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
+| `CONV-1785486077048-19` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
+| `CONV-1785486082366-21` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
+| `CONV-1785486085981-23` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 | `CONV-1785486743145-27` | test AC-3 fallback" | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
-| `CONV-1785486910422-29` | Screenshot from https://test-seller.ichiba.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
+| `CONV-1785486910422-29` | Screenshot from https://test-seller.employer-a.net/tung-nike-store/automation/workfl | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 | `CONV-1785487041723-31` | Screenshot from https://cohere.com/blog/embed-4 | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 | `CONV-1785487423841-33` | test AC-5 restricted | TASK-1552 verified 6/6 live and closed — TASK-1551's capture-provenance fix is now confirm |
 

@@ -39,4 +39,4 @@ Read the grade as a filter that finds some problems, never as a certificate that
 
 **Unmeasured, and the obvious next experiment.** The miss happened on a ten-item batch; the catches happened on a five-item one. Whether recall degrades with batch size — and whether grading one criterion per call fixes it — has not been tested.
 
-**Related.** `three-ways-an-acceptance-criterion-is-broken-and-only-the-third-survives-review` (bpa-engine) catalogues by hand the failure kinds this grader tries to catch automatically. It is the better reference for *what* to look for; this note is about *how much* to trust the automation.
+**Related.** `three-ways-an-acceptance-criterion-is-broken-and-only-the-third-survives-review` (work-project-b-be) catalogues by hand the failure kinds this grader tries to catch automatically. It is the better reference for *what* to look for; this note is about *how much* to trust the automation.

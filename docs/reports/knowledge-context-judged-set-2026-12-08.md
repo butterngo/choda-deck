@@ -15,7 +15,7 @@
 ## The set
 
 34 personal/jsp tasks (choda-deck, ba-nghiep, mavue-studio, english-companion,
-juvenis-maxime; no Ichiba or Mantu task or note). Each carries the fix commit it was judged from,
+juvenis-maxime; no employer-a or employer-b task or note). Each carries the fix commit it was judged from,
 its repo when not choda-deck, the reason, and its split.
 
 | | helpful | nothing | total |

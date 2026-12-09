@@ -11,7 +11,7 @@ companion capture bridge (`POST /capture`, ADR-036). Works in Chrome and Edge.
    ```powershell
    pnpm run build:companion
    $env:CHODA_DATA_DIR = "C:\dev\choda-deck\data"
-   $env:CHODA_CONTENT_ROOT = "C:\Users\hngo1_mantu\vault"
+   $env:CHODA_CONTENT_ROOT = "C:\Users\<user>\vault"
    node dist/companion-server.cjs      # → listening on http://127.0.0.1:7338
    ```
 2. **Load the extension** — `chrome://extensions` (or `edge://extensions`) → enable

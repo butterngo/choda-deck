@@ -58,7 +58,7 @@ not author, which can contradict the field being checked:
 - **Image captures** — read the PNG. The pixels are the grab moment, frozen. AC-1
   resolved because the screenshot showed a workflow editor while a failure would
   have shown the list page. AC-4 resolved because the pasted image showed the
-  ichiba desktop while its Source read `cohere.com`.
+  employer-a desktop while its Source read `cohere.com`.
 - **Text captures** — the `# ${document.title}` prefix that `grabText` writes.
   It comes from the grabbed page, so it can disagree with a wrong Source.
 - **Hand-typed text** — has no origin of its own, so the discriminator is a

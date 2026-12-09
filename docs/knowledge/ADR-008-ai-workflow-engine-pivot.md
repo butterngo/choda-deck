@@ -16,13 +16,13 @@ ADR-007 framed Choda Deck as "comprehensive AI workspace replacing Obsidian" —
 
 **The real value is not replacing Obsidian's features. It's automating the development workflow pattern that makes Claude Code effective.**
 
-Evidence from automation-rule project: a manual system of context files (context.md), session handoffs (handoff.md), conversation tracking (conversation.md), ADRs, skill files, and coding conventions (.claude/rules/) makes Claude Code dramatically more productive. But this system is:
+Evidence from work-project-a project: a manual system of context files (context.md), session handoffs (handoff.md), conversation tracking (conversation.md), ADRs, skill files, and coding conventions (.claude/rules/) makes Claude Code dramatically more productive. But this system is:
 
 - **Entirely manual** — developer maintains every file by hand
 - **Fragile** — Obsidian MCP fails intermittently, wikilinks don't resolve, skills don't auto-invoke
 - **Not portable** — pattern knowledge lives in one developer's head, not in a tool
 
-The question is not "how do we replace Obsidian?" but **"how do we make every Claude Code session as effective as automation-rule sessions, automatically?"**
+The question is not "how do we replace Obsidian?" but **"how do we make every Claude Code session as effective as work-project-a sessions, automatically?"**
 
 ## Decision
 
@@ -82,7 +82,7 @@ The question is not "how do we replace Obsidian?" but **"how do we make every Cl
 | Risk | Mitigation |
 |---|---|
 | Over-engineering — 5 layers sounds complex | L1 + L3 are just 4-5 MCP tools + 3 SQLite tables. Start there. |
-| Scope creep from automation-rule patterns | Only automate patterns that are proven manual — no speculative features |
+| Scope creep from work-project-a patterns | Only automate patterns that are proven manual — no speculative features |
 | SQLite schema grows unwieldy | Keep tables normalized, add only when needed |
 | MCP tool explosion | Cap at ~15 tools total. Each tool does one thing well. |
 

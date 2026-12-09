@@ -1,5 +1,5 @@
 ---
-requirement: "có thể thêm 1 cái feature BPA 2513 tôi cần biết đây là cái feature gì có thêm cách nào cho tôi biết không"
+requirement: "có thể thêm 1 cái feature work-project-b 2513 tôi cần biết đây là cái feature gì có thêm cách nào cho tôi biết không"
 started: 2026-10-21
 workspace: Main
 status: converged
@@ -20,7 +20,7 @@ Goal 1 of 4 (Butter, 2026-10-21; order 1 → 3 → 2 → 4). Thread: CONV-179255
 | data | 229 REALIZES edges, 224 tasks, 43 features; the newest linked task is TASK-2162 (2026-09-27). None of TASK-2513, 2534, 2501, 2542, 2559 is linked | live DB query 2026-10-21 |
 | code | `feature_projection` (ceo-po / dev / tester) exists | choda-deck/src/core/domain/services/feature-projection.ts:1-12 |
 | tool | `feature_projection(journey-lead-to-delivered, ceo-po)` FAILS: "role bleed (M3) — SQL token jsonb". The CEO guard throws on any technical word in the body instead of leaving it out, so the "what is this feature" answer is unusable for a technical feature | feature-projection.ts:153,188; tool call 2026-10-21 |
-| file | a feature file carries title, `realizesTasks`, `effortBand`, `status` and a "## Why this exists" section that explains it in prose | C:/dev/test/bpa-engine/docs/knowledge/journey-lead-to-delivered.md:1-25 |
+| file | a feature file carries title, `realizesTasks`, `effortBand`, `status` and a "## Why this exists" section that explains it in prose | C:/dev/test/work-project-b-be/docs/knowledge/journey-lead-to-delivered.md:1-25 |
 
 ### Scores
 | # | Dimension | Score | Why exactly this — evidence | What it needs to reach 9 |
@@ -59,7 +59,7 @@ D1 one feature per goal, or several? D2 /choda-plan with no fitting feature: cre
 | user | D1 exactly one feature per goal · D2 no fitting feature → /choda-plan proposes a new one, approved with the plan, so a goal never lacks a feature · D3 backfill the runs already on screen once, Butter approves a table · D4 the card shows the feature name, the opening of "Why this exists", and a link; no model call; the CEO projection error is fixed too | AskUserQuestion answers, 2026-10-21 |
 | code | the service already writes edges: `addRelationship(from, to, type)` / `removeRelationship`, and reads them with `getRelationshipsFrom(itemId, type)` | choda-deck/src/core/domain/interfaces/relationship-repository.interface.ts:4-7, sqlite-task-service.ts:431 |
 | code | the projection reads realized tasks from the EDGES, not the frontmatter, so an edge-only link is seen by `feature_projection` | choda-deck/src/adapters/mcp/mcp-tools/feature-projection-builder.ts:159 |
-| repo | feature files live in the WORKSPACE repo (`C:/dev/test/bpa-engine/docs/knowledge/…`). Rewriting their frontmatter to add a task would dirty that repo, and autopilot refuses a dirty tree (choda-autopilot §2.1). So the link is an edge only | journey-lead-to-delivered.md path; choda-autopilot/SKILL.md §2.1 |
+| repo | feature files live in the WORKSPACE repo (`C:/dev/test/work-project-b-be/docs/knowledge/…`). Rewriting their frontmatter to add a task would dirty that repo, and autopilot refuses a dirty tree (choda-autopilot §2.1). So the link is an edge only | journey-lead-to-delivered.md path; choda-autopilot/SKILL.md §2.1 |
 | code | the companion links to `#/knowledge?slug=<slug>` from two places, but KnowledgeView starts with `selectedSlug = null` and never reads the query, so the link opens the list, not the entry | companion components/TaskProvenance.tsx:55, CommitDetailPanel.tsx:97; views/KnowledgeView.tsx:28 |
 
 ### Contract settled
@@ -105,5 +105,5 @@ D1 one feature per goal, or several? D2 /choda-plan with no fitting feature: cre
 | 7 | AC | every draft AC names its test file and a discriminating input (a second feature, a dangling slug, a `jsonb` body, `?slug=` on load) |
 
 Exemptions: none
-Unproven assumptions: the backfill's feature choices are Butter's to approve; creating new features for old runs writes files into their workspace repos (bpa-engine, NewJuvenisMaxime…) and those repos must be committed by hand or by the run that owns them.
+Unproven assumptions: the backfill's feature choices are Butter's to approve; creating new features for old runs writes files into their workspace repos (work-project-b-be, NewJuvenisMaxime…) and those repos must be committed by hand or by the run that owns them.
 Rounds: 2 · evidence: 12 citations (code 7, data 1, tool 1, file 1, user 2)

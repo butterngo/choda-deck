@@ -9,7 +9,7 @@ Verified 2026-09-27 on the dev machine, from the main checkout on branch
 | AC | Verdict | Evidence |
 |---|---|---|
 | AC-1 | pass | `schtasks /query /tn \ChodaActivityDigest /xml` → `<LogonTrigger>` and `<CalendarTrigger>` with `StartBoundary 2026-09-27T09:00:00+07:00` |
-| AC-2 | pass | `data/activity-digest-launcher.cmd` calls `C:\Users\hngo1_mantu\AppData\Roaming\fnm\node-versions\v24.15.0\installation\claude.cmd` — absolute, no `fnm_multishells` |
+| AC-2 | pass | `data/activity-digest-launcher.cmd` calls `C:\Users\<user>\AppData\Roaming\fnm\node-versions\v24.15.0\installation\claude.cmd` — absolute, no `fnm_multishells` |
 | AC-3 | pass | `data/artifacts/activity/2026-09-26.json` absent before (the script exits 3 if it exists); `schtasks /run` at 14:06:10 → file present after 76 s. The catch-up also wrote 09-20..09-25. `LastTaskResult 0` |
 | AC-4 | pass | `grep -iE "permission\|requires approval\|approve\|not allowed\|denied" data/logs/activity-digest.log` → exit 1. The log holds the full run, start 14:06:10 to `exit 0` 14:08:40 |
 | AC-5 | pass | task present (AC-1) → `--uninstall` → `Get-ScheduledTask -TaskName ChodaActivityDigest` returns nothing |

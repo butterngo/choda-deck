@@ -15,7 +15,7 @@ Chrome and was carried forward as this task. This report covers that check.
 | 1 | Image path — Source names the grab page after same-tab nav | human | ✅ | PNG shows the workflow editor; Source names that same `/edit` page |
 | 2 | Text path — same, via Grab text | human | ⚠️ | Accepted on testimony first; artifact surfaced after and corroborates |
 | 3 | Hand-typed text uses the send-time page | human | ✅ | Source is *not* the last-grabbed page — stale stamp ruled out |
-| 4 | Pasted image does not inherit the grab stamp | human | ✅ | Pixels show ichiba; Source reads `cohere.com` |
+| 4 | Pasted image does not inherit the grab stamp | human | ✅ | Pixels show employer-a; Source reads `cohere.com` |
 | 5 | Restricted `chrome://` page | human | ⚠️ | Behavior correct; the AC's `unknown` wording was wrong at filing |
 | 6 | Failed `init()` bind no longer reports `unknown` | human | ⚠️ | Reconfirms the repaired path; the race has no deliberate trigger |
 
@@ -47,7 +47,7 @@ named the live tab instead, and not `unknown` — so the fallback branch fired.
 
 **AC-4 — paste does not inherit.** `CONV-1785487041723-31`, event `EVT-1785487079471-73`.
 Grab on `/edit`, navigate to `cohere.com`, paste a clipboard image, Send.
-*Discriminator:* `captures/52eadabfeac32797.png` shows the ichiba desktop —
+*Discriminator:* `captures/52eadabfeac32797.png` shows the employer-a desktop —
 browser chrome and the Choda panel are in frame, so it is clipboard content, not
 `captureVisibleTab` — while Source reads `cohere.com/blog/embed-4`. Pre-fix, the
 pasted image would have inherited the `/edit` stamp.
@@ -149,7 +149,7 @@ cannot distinguish pass from fail (see §6, rejected attempts).
    (later corroborated); **5** with the wording correction recorded; **6** with the
    un-forceable-race limitation recorded.
 10. **Corrected an earlier claim of my own.** I had flagged captures landing in
-    project `automation-rule` as a defect. It is not — `projectId` comes from the
+    project `work-project-a` as a defect. It is not — `projectId` comes from the
     panel's dropdown. Flagged so it would not be chased.
 
 ---
@@ -167,13 +167,13 @@ cannot distinguish pass from fail (see §6, rejected attempts).
 - ⚠️ **AC-5 was unsatisfiable as written** — see §3. Worth correcting in the task
   body so the next reader does not think `unknown` is expected behavior.
 - **Pasted captures carry a misleading title.** `CONV-…-31` reads *"Screenshot from
-  cohere.com"* while the pixels are ichiba. Correct by design (clipboard content has
+  cohere.com"* while the pixels are employer-a. Correct by design (clipboard content has
   no origin) but the label reads as a factual claim about the image — the same
   misleading-provenance class TASK-1549/1551 exist to prevent (`INBOX-1643`).
 - **Grab text swallows the whole page** — cookie banner, nav, footer: roughly 10KB of
   boilerplate around the actual article (`INBOX-1644`).
 - **Evidence lands in the wrong project** when the panel dropdown is not set first.
-  `CONV-…-17` went to `automation-rule`, `CONV-…-25` to `juvenis-maxime` with no
+  `CONV-…-17` went to `work-project-a`, `CONV-…-25` to `juvenis-maxime` with no
   session link at all. Not a bug — but it silently scatters the proof.
 - The Graph bearer token captured in `CONV-1785474416342-11` has expired but remains
   in the DB in plaintext (already filed as `INBOX-1612`).

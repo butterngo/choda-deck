@@ -15,7 +15,7 @@ Merged: companion PR #183 → `8fdf6f2` (ancestry proven against `origin/main`).
 
 | # | Criterion | Why |
 |---|---|---|
-| 4 | Evaluator note no longer mentions a clipped row | Official `improve measure` (tests 1022/1022) + improve-evaluator on `projects.png`: UI scannable **4/5**, note still says "the list is cut off at the bottom (partial MANTU header, '4 more')". A pre-merge check on the same layout scored 3.5 with no mention of clipping, so the evaluator is noisy here. Either way, the official note fails the criterion. |
+| 4 | Evaluator note no longer mentions a clipped row | Official `improve measure` (tests 1022/1022) + improve-evaluator on `projects.png`: UI scannable **4/5**, note still says "the list is cut off at the bottom (partial EMPLOYER-B header, '4 more')". A pre-merge check on the same layout scored 3.5 with no mention of clipping, so the evaluator is noisy here. Either way, the official note fails the criterion. |
 | 5 | TASK-2376 AC-3 ticked, TASK-2376 DONE | Depends on #4. |
 
 **Update 2026-10-12:** Butter chose (a) from a mockup; TASK-2401 (#184) snapped the list to a row boundary. The 2026-10-12 evaluator note has no cut-off wording (4/5), so AC-4/5 are ticked and the task is **DONE**. See task-2401-ac-verification.md.

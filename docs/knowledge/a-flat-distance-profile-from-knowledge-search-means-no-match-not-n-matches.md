@@ -33,7 +33,7 @@ Verified twice, both times 0/8 results were relevant:
 | Query | Distances | Relevant results | Found by term matching instead |
 |---|---|---|---|
 | `git worktree` | 1.07–1.20 | 0 of 8 | ADR-014, ADR-019, 2 vault notes |
-| `BPA` | 1.09–1.14 | 0 of 5 | `video-bpmn-business-process-automation.md` |
+| `work-project-b` | 1.09–1.14 | 0 of 5 | `video-bpmn-work-project-b.md` |
 
 ## Resolution
 

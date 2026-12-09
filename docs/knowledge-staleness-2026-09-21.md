@@ -97,7 +97,7 @@ Ordered by blast radius (max commits behind on any ref):
 - `an-upgrade-has-no-response-object-and-no-framing-refusals-must-destroy-relays-mu`
 
 **Non-stale, not yet verified (not reached due to token limits):**
-highlight-js, a-junction, a-companion-view, conversation-add-caps, registered-to-auto-start, textcontent, vitest, capture-reduction, an-extension-lib, windows-task-scheduler, feature-autonomous-queue-runner, feature-backup-restore, feature-agent-memory, feature-knowledge-layer, feature-cross-device-sync, refreshing-the-ichiba-session-cookie
+highlight-js, a-junction, a-companion-view, conversation-add-caps, registered-to-auto-start, textcontent, vitest, capture-reduction, an-extension-lib, windows-task-scheduler, feature-autonomous-queue-runner, feature-backup-restore, feature-agent-memory, feature-knowledge-layer, feature-cross-device-sync, refreshing-the-employer-a-session-cookie
 
 ---
 

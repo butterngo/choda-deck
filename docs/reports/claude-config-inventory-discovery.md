@@ -18,10 +18,10 @@ thread: CONV-1788409240451-66
 | code | The companion adapter is **GET-only by default**. Writes exist on exactly three surfaces: `POST /capture`, the workflow routes, and `POST /sync/pull\|push`. Everything else hits a 405. | `choda-deck/src/adapters/companion/http-server.ts:60-172` |
 | code | `workspace-docs` already serves a workspace's **whole tree**, read-only, token-gated, sandboxed to the workspace cwd — the read half of this feature already exists for anything inside a repo | `choda-deck/src/adapters/companion/workspace-docs.ts:1-25` |
 | code | `vault.ts` is sandboxed to `<vaultDir>/30-Knowledge` so a sibling directory is *structurally* unreachable, not merely unlisted — the precedent for serving a path outside any workspace | `choda-deck/src/adapters/companion/http-server.ts:150-158` |
-| disk | **All 6 MCP servers are global**, in `~/.claude.json` → `mcpServers`: choda-tasks, playwright, azure-devops, postgres, mcp-atlassian, sqlserver. Every one of the 34 per-project entries has an **empty** `mcpServers` | `C:\Users\hngo1_mantu\.claude.json` |
-| disk | Per-project MCP is a **different mechanism**: repos carry `.mcp.json`, and `.claude.json` records only `enabledMcpjsonServers` / `disabledMcpjsonServers` per project. 8 such files exist under `C:\dev` | `C:\dev\mantu\dynamic-ui\.mcp.json`, `.claude.json` project keys |
+| disk | **All 6 MCP servers are global**, in `~/.claude.json` → `mcpServers`: choda-tasks, playwright, azure-devops, postgres, mcp-atlassian, sqlserver. Every one of the 34 per-project entries has an **empty** `mcpServers` | `C:\Users\<user>\.claude.json` |
+| disk | Per-project MCP is a **different mechanism**: repos carry `.mcp.json`, and `.claude.json` records only `enabledMcpjsonServers` / `disabledMcpjsonServers` per project. 8 such files exist under `C:\dev` | `C:\dev\employer-b\work-project-j\.mcp.json`, `.claude.json` project keys |
 | disk | 15 global skills in `~/.claude/skills/`; exactly **one** project skill in the whole tree (`choda-deck/.claude/skills/mermaid`). Frontmatter is `name` + `description` (+ optional `allowed-tools`) | `~/.claude/skills/`, `C:\dev\choda-deck\.claude\skills\mermaid\SKILL.md:1-4` |
-| disk | `.claude.json` is **124 KB and mostly not MCP** — `userID`, startup counters, onboarding flags, per-project `allowedTools` and trust-dialog state all live in the same file | `C:\Users\hngo1_mantu\.claude.json` |
+| disk | `.claude.json` is **124 KB and mostly not MCP** — `userID`, startup counters, onboarding flags, per-project `allowedTools` and trust-dialog state all live in the same file | `C:\Users\<user>\.claude.json` |
 | disk | Two project keys differ **only by drive-letter case**: `C:/dev/choda-deck` and `c:/dev/choda-deck`, each with its own settings | `.claude.json` → `projects` |
 | code | The web shell already carries **8 top-level nav items**; the workspace view has 3 tabs (files / tasks / history) | `companion/packages/web/src/components/nav/*`, `views/WorkspaceView.tsx:33` |
 | ADR | The companion adapter must never touch MCP code — isolation is the contract | knowledge `companion-adapter-must-add-zero-mcp-edits` |
@@ -178,7 +178,7 @@ Round 1: MIN 2 → round 2: MIN 7. New evidence? **YES** (8 sources) → may con
 | Source | What it settled | Citation |
 |---|---|---|
 | Butter (chat) | Opening a file = **show the absolute path + copy button**. No preload, no IPC, no process launch. And scope = **all four groups**: skills, MCP servers, slash commands, rules & settings | [Butter, 2026-09-03] |
-| disk | **`~/.claude/commands` is a symlink** to `C:\Users\hngo1_mantu\vault\.claude\commands`. It is the only symlink under any candidate root, and it exists today | `~/.claude/commands` |
+| disk | **`~/.claude/commands` is a symlink** to `C:\Users\<user>\vault\.claude\commands`. It is the only symlink under any candidate root, and it exists today | `~/.claude/commands` |
 | disk | `~/.claude/CLAUDE.md` is a single file (4,844 bytes), not a directory | `~/.claude/CLAUDE.md` |
 | disk | The project half — `.claude/rules/typescript.md`, `.claude/skills/`, `.claude/settings.local.json`, `.mcp.json`, `CLAUDE.md` — all live **inside the workspace cwd** | `C:\dev\choda-deck\.claude\rules\typescript.md` |
 | disk | The deny side of `~/.claude` is concrete: `history.jsonl`, `sessions/`, `projects/`, `shell-snapshots/`, `session-env/` | `~/.claude/` |

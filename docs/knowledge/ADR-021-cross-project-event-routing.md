@@ -15,7 +15,7 @@ status: superseded
 > The role-based event emitter is gone — `conversation_participants.participant_role`,
 > `conversation_messages.target_role`, `conversation_messages.message_type` were
 > all dropped, and `src/core/domain/services/event-emitter.ts` + its tests were
-> deleted. The cross-project use case (Butter ↔ choda-gateway, PIM, etc.) did
+> deleted. The cross-project use case (Butter ↔ choda-gateway, work-project-c, etc.) did
 > not exercise the address-aware fan-out in production; the audit found the
 > `role` field served no consumer at the decision boundary and was contributing
 > to "agent drifts because schema has too many priming knobs". Revisit (likely
@@ -36,9 +36,9 @@ Phase 1 (TASK-609) and Phase 2 (TASK-618) shipped a JSONL-based conversation eve
 
 Butter's actual use case for the role mechanism is **workspace-to-workspace messaging**, with workspaces potentially spanning different projects:
 
-- `automation-rule/workflow-engine` ↔ `automation-rule/remote-workflow` — same project, different workspaces
-- `automation-rule/workflow-engine` ↔ `choda-deck/main` — different projects
-- `automation-rule/workflow-engine` ↔ `mantu/ActivityManagement` — different projects
+- `work-project-a/work-project-a-be` ↔ `work-project-a/work-project-a-fe` — same project, different workspaces
+- `work-project-a/work-project-a-be` ↔ `choda-deck/main` — different projects
+- `work-project-a/work-project-a-be` ↔ `employer-b/work-project-g` — different projects
 
 Phase 2 supports the same-project case via convention `role="projectId/workspaceId"` — no code change required since both participants emit/listen on the same JSONL file. Cross-project is blocked by two things:
 

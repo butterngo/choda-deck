@@ -237,7 +237,7 @@ Secondary concerns (historical, may be resolved in current Claude Code builds):
 Each workspace has a manually-maintained `CLAUDE.md` describing project facts:
 
 ```markdown
-# Project: workflow-engine
+# Project: work-project-a-be
 
 ## Stack
 - .NET 10, Orleans, PostgreSQL, Redis

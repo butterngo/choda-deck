@@ -43,7 +43,7 @@ None for this task's AC. One operational precondition was found (below).
 1. **Deploy precondition.** The demo realm user that Butter's laptop syncs with currently holds only `offline_access, default-roles-demo, uma_authorization`, so it is **not** a converter. Once this change is deployed to mcp.choda.dev, that laptop's `/sync/*` calls would get 403. Before the next remote release, create the realm role `choda-converter` and assign it to that user. Merging was safe: `publish.yml` deploys only on `v*` tags. Tracked as a follow-up task.
 2. **Local pg tests self-skip.** Docker runs only inside WSL on this machine, so `postgres-harness.ts` resolves `dockerAvailable=false` and every `*.pg.test.ts` shows `↓ skipped` locally. AC-5 and AC-6 were therefore proven only from the ubuntu CI log, where those files show `✓` with real durations.
 3. **Local full-suite flake.** `mermaid-check.test.ts` (hook timeout) and `workspace-diagram.test.ts` (15 s test timeout) failed under full-suite load and passed alone (29/29, 2.6 s). Neither imports a changed file. Both CI jobs were green.
-4. **GitHub account.** The active `gh` account is `vungo-ichiba`, which has no push rights to butterngo/choda-deck. Push, PR and merge used the `butterngo` token per command; the active account was left unchanged.
+4. **GitHub account.** The active `gh` account is `vungo-employer-a`, which has no push rights to butterngo/choda-deck. Push, PR and merge used the `butterngo` token per command; the active account was left unchanged.
 
 ## Steps
 

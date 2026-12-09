@@ -20,7 +20,7 @@ of `origin/main`. Nothing was implemented here.
 |---|---|---|---|
 | AC-1 | machine | ✅ | `api.ts:418` sends `include=all` unconditionally; the live adapter answers it with 796 entries carrying both `api.ts` and `.md` files |
 | AC-2 | machine | ✅ | A `.ts` renders verbatim; a `.png` renders `doc-binary`. **Two controls** beside them: a `.md` DOES go through the renderer, and a real failure is still `error-state` |
-| AC-3 | machine | ✅ | Breadcrumb href `/workspaces/remote-workflow`, text names it. **Control:** with an origin carried it does NOT read "Projects" |
+| AC-3 | machine | ✅ | Breadcrumb href `/workspaces/work-project-a-fe`, text names it. **Control:** with an origin carried it does NOT read "Projects" |
 | AC-4 | machine | ✅ | Four shapes of the no-origin case: cold deep link, malformed state, empty `to`, and destination-without-name — each falls back to a working, non-empty link |
 | AC-5 | machine | ✅ | "closes the commit panel without needing the row it came from" — close, assert idle, row never touched; a second test proves another panel still opens |
 | AC-6 | machine | ✅ | Three links, proven separately — see below |

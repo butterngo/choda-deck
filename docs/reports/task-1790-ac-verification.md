@@ -29,7 +29,7 @@ needed a control has one. Fresh run today: `DocTree.test.tsx`, 11 tests, green.
 ## What the code says about itself
 
 `DocTree.tsx:14-27` carries the whole argument rather than just the outcome: the
-measurement that changed (companion 26 → 425, remote-workflow 61 → 1,784, ABC
+measurement that changed (companion 26 → 425, work-project-a-fe 61 → 1,784, work-project-f
 4,176), the sentence *"The decision did not change its mind — the fact under it
 changed"*, and the state-model inversion with TASK-1780's original reasoning
 quoted before it is turned around: *"store OPEN paths, and empty means shut"*.

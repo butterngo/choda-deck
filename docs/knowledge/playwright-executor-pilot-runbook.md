@@ -24,13 +24,13 @@ lastVerifiedAt: 2026-05-08
 
 # Playwright FE test executor pilot — runbook
 
-How to drive the `choda-deck run` executor for FE Playwright tests. Pilot context: TASK-679, currently scoped to `remote-workflow`. Read [TASK-679 task body](../../) and CONV-1778229375963-1 / CONV-1778245859930-7 for design rationale; this doc is the operator's manual.
+How to drive the `choda-deck run` executor for FE Playwright tests. Pilot context: TASK-679, currently scoped to `work-project-a-fe`. Read [TASK-679 task body](../../) and CONV-1778229375963-1 / CONV-1778245859930-7 for design rationale; this doc is the operator's manual.
 
 ## Quick start
 
 ```bash
 # from choda-deck repo root, with bundle built and dev server up at the target
-node dist/cli.cjs run TASK-XXX --workspace remote-workflow --json
+node dist/cli.cjs run TASK-XXX --workspace work-project-a-fe --json
 ```
 
 Exit 0 = all ACs pass, no diff drift, static scan ok. Anything else returns a non-zero code (table below) and writes evidence under `<CHODA_PLAYWRIGHT_ARTIFACT_ROOT>/<project>/<taskId>/<timestamp>/`.
@@ -42,8 +42,8 @@ Exit 0 = all ACs pass, no diff drift, static scan ok. Anything else returns a no
 | `claude` CLI in PATH (Coder spawn) | `claude --version` returns `2.x` |
 | Bundle built | `pnpm run build:cli` produces `dist/cli.cjs` (1.4 MB) |
 | Target task gate-ready | Task has both labels `fe-playwright-test` AND `auto-safe`, body has `## Acceptance` (with `pnpm`/`node`/```bash command), `## File Pointers` (concrete `.ts`/`.spec.ts` path), `## Scope` (`~Nh` estimate ≤3h) |
-| Workspace registered | `mcp__choda-tasks__workspace_add` for the target repo cwd. Pilot uses `remote-workflow` → `C:\dev\test\remote-workflow` |
-| Dev server running at the target's `baseURL` | Check `playwright.config.ts` of target repo. remote-workflow: `npm run dev` at `http://localhost:3000/buy-for-me` |
+| Workspace registered | `mcp__choda-tasks__workspace_add` for the target repo cwd. Pilot uses `work-project-a-fe` → `C:\dev\test\work-project-a-fe` |
+| Dev server running at the target's `baseURL` | Check `playwright.config.ts` of target repo. work-project-a-fe: `npm run dev` at `http://localhost:3000/buy-for-me` |
 | Browsers installed in target repo | `pnpm exec playwright install chromium` (one-time per repo) |
 | Artifact dir env (optional) | `CHODA_PLAYWRIGHT_ARTIFACT_ROOT` — default `C:\temp\playwright` |
 
@@ -56,7 +56,7 @@ Use the cheapest mode that exercises what you want to test. Layer up only when n
 Validates label gate + auto-safe body shape + workspace cwd resolution. Does not spawn Coder or Tester.
 
 ```bash
-node dist/cli.cjs run TASK-XXX --workspace remote-workflow --dry-run --json
+node dist/cli.cjs run TASK-XXX --workspace work-project-a-fe --dry-run --json
 ```
 
 When to use: confirming a fresh task passes the gate before committing to a real run; debugging "why did exit 4 fire".
@@ -66,7 +66,7 @@ When to use: confirming a fresh task passes the gate before committing to a real
 Skips Coder entirely; uses a hand-crafted spec you point to. Tester pipeline runs end-to-end: static scan → Playwright run → AC mapping → git-diff guard → AC report.
 
 ```bash
-node dist/cli.cjs run TASK-XXX --workspace remote-workflow \
+node dist/cli.cjs run TASK-XXX --workspace work-project-a-fe \
   --skip-coder --spec-path e2e/tests/<feature>.spec.ts --json
 ```
 
@@ -77,7 +77,7 @@ When to use: validating Tester pipeline without spending Haiku $$, debugging spe
 Coder spawns `claude -p` Haiku 4.5 with the 8-rule system prompt + task body, writes `<feature>.spec.ts` under `e2e/tests/`, commits to the current branch (no push), then Tester runs the spec.
 
 ```bash
-node dist/cli.cjs run TASK-XXX --workspace remote-workflow --json
+node dist/cli.cjs run TASK-XXX --workspace work-project-a-fe --json
 # add --max-budget-usd 0.50  to raise per-run ceiling (default 0.30)
 ```
 
@@ -119,7 +119,7 @@ Every run writes `<artifactDir>/ac-report.json`:
 ```json
 {
   "taskId": "TASK-XXX",
-  "workspaceId": "remote-workflow",
+  "workspaceId": "work-project-a-fe",
   "branch": "<git branch at run time>",
   "startedAt": "<iso>",
   "endedAt": "<iso>",
@@ -168,7 +168,7 @@ Evidence paths are relative to `artifactDir`; full files live under `<artifactDi
 | Coder writes spec but `locateNewSpec` returns null | Coder wrote to wrong path | System prompt enforces `e2e/tests/`. If the target repo uses a different `testDir`, adjust system prompt or pass via task body |
 | `git-diff guard failed — Tester run mutated worktree` | Playwright wrote artifacts inside the worktree (e.g. `test-results/` not redirected) | Confirm `--output=<artifactDir>/test-results` is being passed; check `.gitignore` covers any other tooling output |
 | `static scan rejected spec` with rule `expect.soft without // justify:` | Coder used a soft assertion | Either drop the `expect.soft`, or add a `// justify: <reason>` comment within 2 lines above |
-| Pass-path never demoed in `feat/task-606-usemarket-integration` branch | Market selector blocks all e2e tests until `mockAuth` extends | Wait for remote-workflow team to land market mock, or switch branch / cherry-pick the market mock when available |
+| Pass-path never demoed in `feat/task-606-usemarket-integration` branch | Market selector blocks all e2e tests until `mockAuth` extends | Wait for work-project-a-fe team to land market mock, or switch branch / cherry-pick the market mock when available |
 
 ## Pilot validation criteria (TASK-679)
 
@@ -189,7 +189,7 @@ Pass → expand pattern to INBOX-091 (general executor) + add Copilot CLI driver
 - Auto-fix loop on Tester fail (note: this is where harness pattern fails, design carefully)
 - Auto PR creation after green run
 - Sonnet escalation logic (Haiku failed → retry with Sonnet)
-- Other projects beyond `remote-workflow`
+- Other projects beyond `work-project-a-fe`
 - File watcher / cron auto-pick of new `fe-playwright-test` tasks
 - Snapshot-update workflow
 
@@ -203,4 +203,4 @@ Pass → expand pattern to INBOX-091 (general executor) + add Copilot CLI driver
 - ADR-014 (superseded) — harness pattern; the executor must NOT regress into harness
 - TASK-669 — choda-deck CLI v1 surface this extends
 - INBOX-091 — general executor (parent of pilot)
-- INBOX-092 — data-testid audit on remote-workflow
+- INBOX-092 — data-testid audit on work-project-a-fe

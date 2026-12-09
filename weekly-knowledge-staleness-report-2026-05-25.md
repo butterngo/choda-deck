@@ -35,7 +35,7 @@ These 6 rows already had `project_id='choda-deck'` in the index, but their `file
 | ADR-003-manifest-reload-contract | `C:\dev\choda-gateway\docs\knowledge\…` | choda-gateway |
 | ADR-004-per-upstream-execution-policy | `C:\dev\choda-gateway\docs\knowledge\…` | choda-gateway |
 | ADR-005-tool-naming-as-public-contract | `C:\dev\choda-gateway\docs\knowledge\…` | choda-gateway |
-| toy-harness-cm-resume-for-ad-hoc-plan-generate-evaluate-research | `C:\Users\hngo1_mantu\vault\30-Knowledge\…` | vault / cross-scope |
+| toy-harness-cm-resume-for-ad-hoc-plan-generate-evaluate-research | `C:\Users\<user>\vault\30-Knowledge\…` | vault / cross-scope |
 
 Recommend: either re-register them with their correct project (`choda-gateway`), or fix their frontmatter `projectId` and re-run register. Five of these also fill the ADR-001/002/003/004/005 slots for choda-deck, masking the real numbering gaps in this repo.
 
@@ -54,10 +54,10 @@ ADR-019 (numbering convention) is itself one of the duplicates — worth resolvi
 | Project | Rows |
 |---|---|
 | choda-deck | 43 |
-| automation-rule | 21 |
+| work-project-a | 21 |
 | micro-k8s | 3 |
-| pim | 3 |
-| mantu | 1 |
+| work-project-c | 3 |
+| employer-b | 1 |
 
 ## Constraints honored
 

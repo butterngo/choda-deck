@@ -41,7 +41,7 @@ Not yet verified live:
 
 1. **Butter:** create a Keycloak test user in realm `demo` (e.g. `test-member`, not `butter` / `claude`) and set its password.
 2. **Claude:** re-sync NSG (Butter runs the script; IP rotates), then run `member add <user> <project>` inside the pod:
-   `kubectl --kubeconfig C:/Users/hngo1_mantu/.kube/oidc.config -n choda-deck exec choda-deck-0 -- node dist/cli.cjs member add <user> <project>`
+   `kubectl --kubeconfig C:/Users/<user>/.kube/oidc.config -n choda-deck exec choda-deck-0 -- node dist/cli.cjs member add <user> <project>`
 3. **Butter:** add the connector `https://mcp.choda.dev/mcp` in claude.ai as the test user and ask "list my choda projects". Only the granted project should appear. This closes TASK-2253 AC-7 and starts TASK-2248 AC-5..8.
 4. **Claude:** `/session-start TASK-2248`. Write the ADR, `docs/team/member-onboarding.md` and `docs/team/operator-runbook.md`, and commit this handoff file plus `task-2253-ac-verification.md` in that PR. The ADR must record that **the live remote runs SQLite, not Postgres** (ADR-030 assumed Postgres).
 5. Then: TASK-2249 (decision), TASK-2252 (needs approval to READY), TASK-2255 (Tailscale).
@@ -54,12 +54,12 @@ Not yet verified live:
 
 ## How things actually work (learned this run)
 
-- **GitHub account:** the active `gh` account is `vungo-ichiba`, which cannot push to `butterngo/*`. Use the butterngo token per command (`gh auth token --user butterngo` via a one-off credential helper / `GH_TOKEN`). Do not switch the active account.
+- **GitHub account:** the active `gh` account is `vungo-employer-a`, which cannot push to `butterngo/*`. Use the butterngo token per command (`gh auth token --user butterngo` via a one-off credential helper / `GH_TOKEN`). Do not switch the active account.
 - **Deploying the remote** (`publish.yml` only publishes to npm; it does **not** deploy):
   1. Re-sync NSG: `00-safety-check.ps1; 10-nsg-update-ip.ps1; 19-nsg-apiserver-ip.ps1` in one PowerShell process. The laptop's public IP rotated three times in hours.
   2. Run `wsl.exe -e bash /mnt/c/dev/insfrastrucure/micro_k8s/scripts/20-deploy-choda-ssh.sh git-<sha>` (untracked in micro_k8s — commit it with TASK-2255). The script builds in WSL docker, then does `docker save | ssh butter@4.194.152.157 'sudo microk8s ctr image import -'`, `set image`, `rollout status`, and `/healthz`.
   3. Script `12-build-push.sh` does not work from this laptop as-is. Its registry port-forward needs a kubectl OIDC login inside WSL, which never completed. WSL also cannot reach a Windows-side port-forward (NAT networking).
   4. Update `micro_k8s/manifests/phase4/03-choda-deck.yaml` afterwards.
-- **Windows kubectl works** with `C:/Users/hngo1_mantu/.kube/oidc.config` (cached OIDC token) once NSG matches the current IP.
+- **Windows kubectl works** with `C:/Users/<user>/.kube/oidc.config` (cached OIDC token) once NSG matches the current IP.
 - **Postgres tests self-skip locally** (Docker is only inside WSL). Only tick pg-backed AC from the ubuntu CI job log showing `✓` for that file, never `↓`.
 - **Local full-suite flakes:** `mermaid-check.test.ts` / `workspace-diagram.test.ts` time out under load and pass alone; vitest "Worker exited unexpectedly" happens occasionally. Re-run alone to prove it.

@@ -14,7 +14,7 @@ lastVerifiedAt: 2026-05-18
 
 ADR-008 defined L3 (Session Lifecycle) as: "Auto-handoff at session end, auto-resume at session start. Claude Code never starts cold."
 
-ADR-006 established: Project owns tasks, Workspace owns terminal. A project like `automation-rule` has multiple workspaces (`workflow-engine` BE, `remote-workflow` FE).
+ADR-006 established: Project owns tasks, Workspace owns terminal. A project like `work-project-a` has multiple workspaces (`work-project-a-be` BE, `work-project-a-fe` FE).
 
 Real usage pattern: developer runs 2-3 Claude sessions in parallel, one per workspace, each working on a different task. Session must be scoped to workspace, not project.
 
@@ -91,12 +91,12 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant BE as BE (workflow-engine)
-    participant FE as FE (remote-workflow)
+    participant BE as BE (work-project-a-be)
+    participant FE as FE (work-project-a-fe)
     participant DB as SQLite
 
-    BE->>DB: session_start(ar, workflow-engine) → SESSION-001
-    FE->>DB: session_start(ar, remote-workflow) → SESSION-002
+    BE->>DB: session_start(ar, work-project-a-be) → SESSION-001
+    FE->>DB: session_start(ar, work-project-a-fe) → SESSION-002
 
     BE->>DB: session_pick(SESSION-001, TASK-105)
     FE->>DB: session_pick(SESSION-002, TASK-106)

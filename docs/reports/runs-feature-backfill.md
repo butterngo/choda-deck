@@ -27,9 +27,9 @@ screen are linked once from this table. "NEW" rows create a feature (type `featu
 | 9 | TASK-2427 | choda-deck | [fixture] autopilot item-cycle goal | skip — fixture |
 | 10 | TASK-2447 | choda-deck | [fixture] autopilot closed-PR goal | skip — fixture |
 | 11 | TASK-2424 | choda-deck | [fixture] autopilot probe goal | skip — fixture |
-| 12 | TASK-2513 | business-process-automation | BPA 10: BPA-side integration with WorkHub | NEW `bpa-workhub-integration` |
-| 13 | TASK-2542 | business-process-automation | Remove a workflow status the Jira Cloud way | NEW `bpa-workflow-versions-and-status-changes` |
-| 14 | TASK-2572 | business-process-automation | Record attachments: images on a BPA record, from the portal or Slack | NEW `bpa-record-attachments` |
+| 12 | TASK-2513 | work-project-b | work-project-b 10: work-project-b-side integration with WorkHub | NEW `work-project-b-workhub-integration` |
+| 13 | TASK-2542 | work-project-b | Remove a workflow status the Jira Cloud way | NEW `work-project-b-workflow-versions-and-status-changes` |
+| 14 | TASK-2572 | work-project-b | Record attachments: images on a work-project-b record, from the portal or Slack | NEW `work-project-b-record-attachments` |
 | 15 | TASK-2501 | juvenis-maxime | Rubric v3.0 and Anchor Library v3.0, group 2: platform changes | NEW `jm-rubric-v3-scoring` |
 | 16 | TASK-2564 | juvenis-maxime | C6 pilot: judge Ownership & Self-Management from revision after feedback | NEW `jm-rubric-v3-scoring` |
 | 17 | TASK-2557 | juvenis-maxime | Show how the composite /20 was calculated in the Test scoring result | NEW `jm-rubric-v3-scoring` |
@@ -40,14 +40,14 @@ screen are linked once from this table. "NEW" rows create a feature (type `featu
 **companion-runs — Companion Runs: what each loop run did, tested and left for Butter** (choda-deck, workspace `choda-deck-companion`)
 When an autopilot or burn-backlog run works through a goal on its own, Butter needs to see afterwards what it finished, how it was tested, what it changed and what is left for him to do — without opening terminals, folders or task bodies. The Runs screen gathers that per run: the goal and its feature, each item with its tests and code change, the test report, and the steps to deploy.
 
-**bpa-workhub-integration — BPA × WorkHub integration** (business-process-automation, workspace `bpa-engine`)
-WorkHub, the Ichiba Operating Platform, needs to drive business processes that live in BPA: it opens records, decides approvals and hears when a record moves. Without this the two systems do not talk and approvals and record changes are copied by hand. This makes BPA a service WorkHub can call and listen to, under its own key, without giving it a user's rights.
+**work-project-b-workhub-integration — work-project-b × WorkHub integration** (work-project-b, workspace `work-project-b-be`)
+WorkHub, the employer-a Operating Platform, needs to drive business processes that live in work-project-b: it opens records, decides approvals and hears when a record moves. Without this the two systems do not talk and approvals and record changes are copied by hand. This makes work-project-b a service WorkHub can call and listen to, under its own key, without giving it a user's rights.
 
-**bpa-workflow-versions-and-status-changes — Workflow versions and status changes** (business-process-automation, workspace `bpa-engine`)
+**work-project-b-workflow-versions-and-status-changes — Workflow versions and status changes** (work-project-b, workspace `work-project-b-be`)
 A business process changes over time: steps are added, removed and rolled back. Records that sit in a step must never be stranded when that happens. This covers how a step is removed by moving its records first, how a rollback asks where records go, and what a published change will do before it is made.
 
-**bpa-record-attachments — Record attachments** (business-process-automation, workspace `bpa-engine`)
-People report problems with screenshots. A record in BPA needs to carry those images, whether someone uploads them in the portal or the Claude agent attaches them from a Slack thread, so whoever picks up the record sees what the reporter saw.
+**work-project-b-record-attachments — Record attachments** (work-project-b, workspace `work-project-b-be`)
+People report problems with screenshots. A record in work-project-b needs to carry those images, whether someone uploads them in the portal or the Claude agent attaches them from a Slack thread, so whoever picks up the record sees what the reporter saw.
 
 **jm-rubric-v3-scoring — Rubric v3.0 scoring** (juvenis-maxime, workspace `juvenis-maxime-ai`)
 Candidates' answers are scored against a rubric of competencies. Version 3.0 changes what is judged and how the final score out of 20 is put together. This covers the new rubric, how each competency is judged, and showing an expert how a candidate's score was reached.
@@ -55,6 +55,6 @@ Candidates' answers are scored against a rubric of competencies. Version 3.0 cha
 ## Where files land
 
 - `companion-runs` → `C:\dev\choda-deck\docs\knowledge\` (this run's branch, in this task's commit).
-- BPA features → `C:\dev\test\bpa-engine\docs\knowledge\`, committed in bpa-engine on its own branch `docs/runs-feature-backfill-2026-10-21`, never on a run branch.
+- work-project-b features → `C:\dev\test\work-project-b-be\docs\knowledge\`, committed in work-project-b-be on its own branch `docs/runs-feature-backfill-2026-10-21`, never on a run branch.
 - `jm-rubric-v3-scoring` → `C:\dev\test\JuvenisMaxime.AI\docs\knowledge\`, same rule.
 - Links are REALIZES edges only (`feature_link`); no existing feature file is edited.

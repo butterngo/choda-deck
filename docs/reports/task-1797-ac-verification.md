@@ -15,7 +15,7 @@ All 8 criteria are machine-class; none needed a human, so none was left unticked
 
 | AC | Criterion | Proven by | Discriminator — how a wrong build fails |
 |---|---|---|---|
-| 1 | The real symbol resolves to path + line + kind | **LIVE** scan of `C:/dev/test/bpa-engine` → `src/BpaEngine/Api/Auth/ServiceTokenAuth.cs:138`, kind `class` | A response naming any other line fails; removing the anchor empties `kind` |
+| 1 | The real symbol resolves to path + line + kind | **LIVE** scan of `C:/dev/test/work-project-b-be` → `src/WorkProjectBEngine/Api/Auth/ServiceTokenAuth.cs:138`, kind `class` | A response naming any other line fails; removing the anchor empties `kind` |
 | 2 | Unknown name → 200 + `[]`, never 404 | Route test + live control (`control_zero=[]` while the real name returned one match) | An implementation always returning `[]` fails the paired non-empty control |
 | 3 | Call sites and comments are not declarations | Fixture `src/Endpoints.cs` holds both a comment mention and the requirement's own `.AddEndpointFilter<...>()` line, and is absent | Injection: dropping the keyword anchor turns exactly this test red |
 | 4 | Missing/blank name → 400 and no walk | Three URLs against a `getWorkspace` spy asserting `lookups === 0` | A build that validated after the lookup passes the status check but fails the counter |
@@ -32,7 +32,7 @@ an unattended run in the first place.
 ## Findings worth carrying
 
 **The NFR holds warm and misses cold.** The task body promised < 1s, citing
-0.10-0.17s. Measured against the real bpa-engine checkout:
+0.10-0.17s. Measured against the real work-project-b-be checkout:
 
 | | |
 |---|---|

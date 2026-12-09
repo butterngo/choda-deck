@@ -20,7 +20,7 @@ Debugging is **nonlinear exploration** — branch, backtrack, dead-end — but e
 - **Session** is ephemeral: it opens, does work, and closes. Its `session_checkpoint` (ADR-024) snapshots a *resume point*, not a structured hypothesis/evidence graph, and the state dies with the session.
 - **Conversation** is for multi-party review, not single-actor trace state.
 
-The motivating case (remote-workflow, 2026-04-23): Claude traced "Test button broken" through four layers. The full trail — hypotheses, evidence, dead ends — lived in working memory. When context compressed mid-session, the mid-investigation state was lost and several ruled-out hypotheses had to be re-examined. Three concrete failures fall out of having no home for this state:
+The motivating case (work-project-a-fe, 2026-04-23): Claude traced "Test button broken" through four layers. The full trail — hypotheses, evidence, dead ends — lived in working memory. When context compressed mid-session, the mid-investigation state was lost and several ruled-out hypotheses had to be re-examined. Three concrete failures fall out of having no home for this state:
 
 1. **Context bloat** — the whole trace sits in working memory; long sessions compress and lose it.
 2. **No store for ruled-out hypotheses** — they must be re-derived in the same or a later session.

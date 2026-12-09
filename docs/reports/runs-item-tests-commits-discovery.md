@@ -68,7 +68,7 @@ Previous round: — → this round: 3. New evidence? **YES** (9 sources) → may
 | conversation | no new messages from Butter | [conversation CONV-1792499678127-174] |
 | data | 188 completed sessions since 2026-10-01 carry `testResults`; only 85 have a suite-like line, and its wording varies ("full suite 672 passed 1 skipped", "dotnet test 329/329", "tsc 0, vitest 860/860, eslint 0, build 0", "Engine suite 690 pass / 0 fail / 1 skipped") | live DB query 2026-10-20 |
 | data | 19 handoffs hold more than one commit; 14 tasks have more than one completed session; 0 sessions lack `workspace_id` | same query |
-| git | every registered repo checked uses an https GitHub origin (choda-deck, choda-deck-companion, bpa-engine, remote-bpa, headless-cms, NewJuvenisMaxime, JuvenisMaxime.AI) | `git remote get-url origin` per repo |
+| git | every registered repo checked uses an https GitHub origin (choda-deck, choda-deck-companion, work-project-b-be, remote-work-project-b, work-project-e, NewJuvenisMaxime, JuvenisMaxime.AI) | `git remote get-url origin` per repo |
 | code | test declarations in the real repos are xUnit `[Fact]` / `[Theory]` (C#) and `it(` / `test(` (TS) | grep over JuvenisMaxime.AI and NewJuvenisMaxime |
 | code | provenance already models a commit as `{ raw, sha, subject, workspaceId, sessionId }` across ALL sessions | choda-deck/src/adapters/companion/task-provenance.ts:41-50 |
 | ADR/gotcha | the released companion runs a vendored adapter; a new field or route is absent until a release, so the web must degrade when it is missing | docs/knowledge/a-new-adapter-route-is-invisible-to-the-shipped-companion-and-the-only-signal-is.md |

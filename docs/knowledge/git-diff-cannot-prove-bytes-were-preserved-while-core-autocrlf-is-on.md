@@ -23,7 +23,7 @@ It does not work, because git normalises line endings on both sides of the compa
 Measured on this machine, 2026-09-12 (TASK-1931 AC-11):
 
 ```
-repo config:  choda-deck, choda-deck-companion, mantu/ABCV2
+repo config:  choda-deck, choda-deck-companion, employer-b/WORK-PROJECT-F-V2
               core.autocrlf=true, no .gitattributes  (all three)
 
 experiment:   rewrite EVERY line ending CRLF->LF, plus edit one line
@@ -48,4 +48,4 @@ It is not a concern about any one feature's behaviour. It is a defect in a *meth
 
 ## Provenance
 
-Found while verifying TASK-1931 AC-11, which is phrased exactly this way. Had the criterion been run in ABCV2 as written, it would have passed without exercising the defect it names. Full write-up, including the two rejected test designs: `choda-deck-companion/docs/reports/TASK-1931-ac-verification.md` §7.
+Found while verifying TASK-1931 AC-11, which is phrased exactly this way. Had the criterion been run in WORK-PROJECT-F-V2 as written, it would have passed without exercising the defect it names. Full write-up, including the two rejected test designs: `choda-deck-companion/docs/reports/TASK-1931-ac-verification.md` §7.

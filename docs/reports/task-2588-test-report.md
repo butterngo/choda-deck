@@ -40,7 +40,7 @@ n/a — goal planned before ## Smoke — companion, adapter and skill changes, n
 |---|---|---|---|
 | TASK-2604 CLI: choda-deck deploy scan — build a goal's deploy checklist from its commits and its ## Deploy section | 14/14 | 12 | full suite: 2642 passed, 56 skipped, 0 failed |
 | TASK-2605 Deploy ticks: deploy_checks table (synced) and GET/POST /runs/:goal/deploy-checks | 11/11 | 12 | full suite: 2654 passed, 56 skipped, 0 failed |
-| TASK-2606 MCP deploy_check: tick or untick a deploy checklist item per environment (for /ichiba-deploy) | 8/8 | 5 | full suite: 2672 passed, 56 skipped, 0 failed |
+| TASK-2606 MCP deploy_check: tick or untick a deploy checklist item per environment (for /employer-a-deploy) | 8/8 | 5 | full suite: 2672 passed, 56 skipped, 0 failed |
 | TASK-2607 Adapter: GET /runs serves the deploy checklist; POST /secrets/copy returns a secret for the clipboard only | 13/13 | 13 | full suite: 2667 passed, 56 skipped, 0 failed |
 | TASK-2608 [companion] Deploy checklist and Waiting on you tabs: QC/Prod ticks, Open, Copy, Copy value | 14/14 | 11 | full suite: 1195 passed, 0 skipped, 0 failed |
-| TASK-2609 Skills: plans write ## Deploy; autopilot writes the deploy checklist at run end; /ichiba-deploy reads it and ticks through deploy_check | 5/5 | 0 | grep: all 5 patterns present at a9b9fd3 |
+| TASK-2609 Skills: plans write ## Deploy; autopilot writes the deploy checklist at run end; /employer-a-deploy reads it and ticks through deploy_check | 5/5 | 0 | grep: all 5 patterns present at a9b9fd3 |

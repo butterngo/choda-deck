@@ -19,7 +19,7 @@ no polling, warm context, zero idle cost.
 3. A BE-role Claude Code session runs once:
 
    ```
-   /loop tail new events from C:\Users\<you>\AppData\Local\Temp\choda-events\automation-rule.jsonl; when a new line appears, read the referenced conversation (conversation_read) and reply via conversation_add as BE based on the codebase
+   /loop tail new events from C:\Users\<you>\AppData\Local\Temp\choda-events\work-project-a.jsonl; when a new line appears, read the referenced conversation (conversation_read) and reply via conversation_add as BE based on the codebase
    ```
 
    Claude Code arms its Monitor tool to tail the file. When a new line

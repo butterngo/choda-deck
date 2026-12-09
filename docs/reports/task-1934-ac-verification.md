@@ -20,7 +20,7 @@ Evidence: `src/adapters/companion/mermaid-check.test.ts`, four tests driving the
 | the same, label quoted (CONTROL) | `ok:true` |
 
 Both fixtures are verbatim copies of the diagrams that failed in
-`C:\dev\mantu\ABCV2\docs\knowledge` on 2026-09-10.
+`C:\dev\employer-b\WORK-PROJECT-F-V2\docs\knowledge` on 2026-09-10.
 
 **The controls were not ceremony.** The flowchart pair went red on the first run:
 mermaid needs a DOM to parse flowchart labels (DOMPurify), so *both* halves
@@ -44,7 +44,7 @@ fence 2 begins `flowchart TD`. A document with no fence returns `[]` (control).
 
 **Divergence, stated rather than hidden:** the criterion says "the real
 `adr-pure-mcp-tools-as-module-adapter.md`". That file lives in another repository
-(`C:\dev\mantu\ABCV2`); a test reading it would pass here and fail on any other
+(`C:\dev\employer-b\WORK-PROJECT-F-V2`); a test reading it would pass here and fail on any other
 machine and in CI. It is therefore checked in as a **byte-for-byte copy**. The
 bytes are real; the path is not the original. This is a workaround, not a
 reinterpretation of what the criterion asks.

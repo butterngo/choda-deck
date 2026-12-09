@@ -2,7 +2,7 @@
 
 Persisted evidence for ADR-NNN Pillar 5 (`feature_projection`). Two pilots:
 
-- **PILOT-1** — PIM feature `feature-crawler-list-ui-enhancements` (TASK-994 baseline).
+- **PILOT-1** — work-project-c feature `feature-crawler-list-ui-enhancements` (TASK-994 baseline).
 - **PILOT-2** — choda-deck feature `feature-readtime-role-projection` (TASK-996, this doc).
 
 > **Why this file exists:** PILOT-1's `PILOT-SUMMARY.md` and `PILOT-B4-REPLAY.md` were
@@ -16,7 +16,7 @@ Persisted evidence for ADR-NNN Pillar 5 (`feature_projection`). Two pilots:
 
 | Stage | What it does |
 |-------|--------------|
-| **B0** | Seed project context (e.g. `pim-project-context-seed.md`). |
+| **B0** | Seed project context (e.g. `work-project-c-project-context-seed.md`). |
 | **B1** | Author the `feature` node: `realizesTasks`, `inWorkspaces`, `status` — and, in PILOT-1 only, a pre-authored `effortBand` (the honesty caveat PILOT-2 removes). |
 | **B2** | Author `gotcha` nodes with `affectedFeatureId` → ABOUT edges. |
 | **B3** | Author `code_ref` rows + TOUCHES edges on the realized tasks (dev role's pointers). |
@@ -37,7 +37,7 @@ frontmatter — the migrate-992 backfill is no longer needed for fresh nodes.
 ## PILOT-2 — the honesty condition
 
 `feature-readtime-role-projection` was authored with **no `effortBand`** (the `## Effort band`
-section is deliberately blank). The PIM pilot's biggest caveat was that CEO Q3 (effort) leaned
+section is deliberately blank). The work-project-c pilot's biggest caveat was that CEO Q3 (effort) leaned
 on a band pre-written at feature-creation time. PILOT-2 asks: what does the projection do for
 the effort question when nothing is pre-authored?
 

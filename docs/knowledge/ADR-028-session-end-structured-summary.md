@@ -14,7 +14,7 @@ lastVerifiedAt: 2026-05-21
 
 ## Context
 
-`session_event_add` real-world coverage is **2 of 190 sessions** (≈1%; see INBOX-372). Of the 6 events ever recorded, 4 were smoke tests; only 2 — both from Butter PIM workspace on 2026-05-20, ~41s apart — carried structured workflow data (`tasksDone`, `commits`, `filesChanged`, `acCoverage`, `openItems`, …).
+`session_event_add` real-world coverage is **2 of 190 sessions** (≈1%; see INBOX-372). Of the 6 events ever recorded, 4 were smoke tests; only 2 — both from Butter work-project-c workspace on 2026-05-20, ~41s apart — carried structured workflow data (`tasksDone`, `commits`, `filesChanged`, `acCoverage`, `openItems`, …).
 
 The existing payload schema in [[session-event-add]] is `z.record(z.string(), z.unknown())` — anything serialisable goes — so "structured" today is a Butter convention, not enforced. Smoke events stuffed `"Smoke decision A"` into the same column; readers can't trust the shape.
 
@@ -38,7 +38,7 @@ This ADR addresses **Quality only**. Coverage stays AI-driven (an opt-in payload
 |---|---|---|
 | A. Extend `selfEditPrompt` text → ask AI to call `session_event_add` with schema | No schema change, prompt-only fix | Same AI-compliance failure as today; Butter format depends on AI memory |
 | B. Typed optional `summary` input on `session_end`; server validates + persists | Schema is the contract; one well-shaped row per close; backward compat | One more opt-in field; doesn't move coverage past ~1% |
-| C. New `eventType='session_summary'` enum value + typed payload | Cleaner separation, queryable by enum | Enum migration; PIM real examples use `'observation'`, would break parity |
+| C. New `eventType='session_summary'` enum value + typed payload | Cleaner separation, queryable by enum | Enum migration; work-project-c real examples use `'observation'`, would break parity |
 | D. Auto-emit on `session_end`, server derives from handoff (no AI input) | 100% coverage of closed sessions | Handoff lacks acCoverage / openItems / commits attribution — would need substantial derivation logic with no obvious source |
 
 ## Decision
@@ -47,7 +47,7 @@ This ADR addresses **Quality only**. Coverage stays AI-driven (an opt-in payload
 
 ### Why not C (new event type)
 
-The 2 real PIM events used `eventType='observation'` with the rich payload — matching that pattern means existing readers ([[session-event-list]]) continue to work, and no enum migration is needed. The discriminator lives in JSON payload, where shape evolution is cheap.
+The 2 real work-project-c events used `eventType='observation'` with the rich payload — matching that pattern means existing readers ([[session-event-list]]) continue to work, and no enum migration is needed. The discriminator lives in JSON payload, where shape evolution is cheap.
 
 ### Why not D (server-derived)
 
@@ -132,7 +132,7 @@ flowchart LR
 - TASK-846 can recall via `json_extract(payload_json, '$.kind') = 'session_summary'`
 - Dashboard gets reliable shape without parsing free-text handoff
 - Schema rejects malformed payload before it pollutes the table — no more `"Smoke decision A"` rows
-- No enum / schema-version migration needed; parity with existing PIM events
+- No enum / schema-version migration needed; parity with existing work-project-c events
 
 **Negative / not solved**
 - Coverage still depends on AI compliance — opt-in field, can be skipped. Not regressed, not improved past today's baseline.

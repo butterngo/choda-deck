@@ -14,9 +14,9 @@ lastVerifiedAt: 2026-05-18
 
 Hiện tại `projects.json` flat — mỗi entry = 1 terminal session + 1 task board. Nhưng thực tế:
 
-- `automation-rule` là 1 project có tasks trong vault
-- `workflow-engine` (BE) và `remote-workflow` (FE) là 2 codebases thuộc project đó
-- Tasks sống ở `automation-rule`, code sống ở `workflow-engine` / `remote-workflow`
+- `work-project-a` là 1 project có tasks trong vault
+- `work-project-a-be` (BE) và `work-project-a-fe` (FE) là 2 codebases thuộc project đó
+- Tasks sống ở `work-project-a`, code sống ở `work-project-a-be` / `work-project-a-fe`
 
 Flat structure không thể hiện được relationship này.
 
@@ -30,12 +30,12 @@ erDiagram
     Project ||--o{ Task : owns
 
     Project {
-        string id "automation-rule"
+        string id "work-project-a"
         string name "Automation Rule"
     }
 
     Workspace {
-        string id "workflow-engine"
+        string id "work-project-a-be"
         string label "BE"
         string cwd "code directory"
         string shell "claude.cmd"
@@ -43,7 +43,7 @@ erDiagram
 
     Task {
         string id "TASK-130"
-        string projectId "automation-rule"
+        string projectId "work-project-a"
     }
 ```
 
@@ -51,14 +51,14 @@ erDiagram
 
 ```json
 {
-  "contentRoot": "C:\\Users\\hngo1_mantu\\vault",
+  "contentRoot": "C:\\Users\\<user>\\vault",
   "projects": [
     {
-      "id": "automation-rule",
+      "id": "work-project-a",
       "name": "Automation Rule",
       "workspaces": [
-        { "id": "workflow-engine", "label": "BE", "cwd": "C:\\dev\\test\\workflow-engine" },
-        { "id": "remote-workflow", "label": "FE", "cwd": "C:\\dev\\test\\remote-workflow" }
+        { "id": "work-project-a-be", "label": "BE", "cwd": "C:\\dev\\test\\work-project-a-be" },
+        { "id": "work-project-a-fe", "label": "FE", "cwd": "C:\\dev\\test\\work-project-a-fe" }
       ]
     },
     {
@@ -87,9 +87,9 @@ No per-project `taskPath` — PARA folder structure is convention, not config.
 ```mermaid
 flowchart TD
     subgraph Sidebar
-        AR["automation-rule"]
-        BE["  1  BE (workflow-engine)"]
-        FE["  2  FE (remote-workflow)"]
+        AR["work-project-a"]
+        BE["  1  BE (work-project-a-be)"]
+        FE["  2  FE (work-project-a-fe)"]
         CD["choda-deck"]
         CDM["  3  Main"]
     end
@@ -100,8 +100,8 @@ flowchart TD
 
     subgraph "Main Pane (khi chọn BE)"
         Tabs["[Terminal] [Tasks] [Roadmap] [Focus]"]
-        Term["Terminal → cwd: workflow-engine"]
-        Board["Tasks → board: automation-rule tasks"]
+        Term["Terminal → cwd: work-project-a-be"]
+        Board["Tasks → board: work-project-a tasks"]
     end
 
     BE --> Tabs
@@ -113,8 +113,8 @@ flowchart TD
 
 | Concept | Tasks tab shows | Terminal opens at |
 |---|---|---|
-| Click "BE" under automation-rule | automation-rule tasks | `C:\dev\test\workflow-engine` |
-| Click "FE" under automation-rule | automation-rule tasks (same!) | `C:\dev\test\remote-workflow` |
+| Click "BE" under work-project-a | work-project-a tasks | `C:\dev\test\work-project-a-be` |
+| Click "FE" under work-project-a | work-project-a tasks (same!) | `C:\dev\test\work-project-a-fe` |
 | Click "Main" under choda-deck | choda-deck tasks | `C:\dev\choda-deck` |
 
 Multiple workspaces share the same task board — vì tasks thuộc project, không thuộc workspace.
@@ -123,8 +123,8 @@ Multiple workspaces share the same task board — vì tasks thuộc project, kh�
 
 ```mermaid
 flowchart LR
-    subgraph "automation-rule project"
-        TaskPath["vault/.../automation-rule/tasks/*.md"]
+    subgraph "work-project-a project"
+        TaskPath["vault/.../work-project-a/tasks/*.md"]
         Board1["Board (shared)"]
     end
 
@@ -162,7 +162,7 @@ Import dùng `contentRoot + projectId`, không phải `cwd` của workspace.
 
 | Option | Rejected because |
 |---|---|
-| Flat with naming convention (`automation-rule/workflow-engine`) | Không link được tasks → workspace |
+| Flat with naming convention (`work-project-a/work-project-a-be`) | Không link được tasks → workspace |
 | Tags/groups | Không thể hiện ownership (tasks thuộc group nào?) |
 | Separate task-projects.json + workspace.json | Over-engineering cho 1 file config |
 

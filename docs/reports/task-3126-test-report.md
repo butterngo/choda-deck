@@ -5,7 +5,7 @@ suite: {"passed":2907,"skipped":57,"failed":0}
 testsAdded: 41
 unreadableCommits: ["d8c027a"]
 ac: {"covered":40,"weak":0,"open":7,"human":2,"total":49}
-smoke: {"env":"local","base":"node C:/dev/choda-deck.worktrees/autopilot-TASK-3126/dist/cli.cjs (CHODA_DATA_DIR=C:/dev/choda-deck/data)","build":"feb751c","ranAt":"2026-11-06T15:49:54.510Z","checks":[{"name":"weekly active projects","call":"activity week --json","expect":"exit 0, JSON with limit: 4 and a non-empty active","got":"exit 0, limit 4, active 10 (top: juvenis-maxime 1490, ba-nghiep 1090, mavue-studio 990, tms 785)","ok":true},{"name":"gate on a picked project","call":"rules check choda-deck --json","expect":"exit 0 or 3, JSON with verdict and reasons","got":"exit 3, verdict blocked, reasons: rule 1, rule 2","ok":true}],"data":[]}
+smoke: {"env":"local","base":"node C:/dev/choda-deck.worktrees/autopilot-TASK-3126/dist/cli.cjs (CHODA_DATA_DIR=C:/dev/choda-deck/data)","build":"feb751c","ranAt":"2026-11-06T15:49:54.510Z","checks":[{"name":"weekly active projects","call":"activity week --json","expect":"exit 0, JSON with limit: 4 and a non-empty active","got":"exit 0, limit 4, active 10 (top: juvenis-maxime 1490, ba-nghiep 1090, mavue-studio 990, work-project-d 785)","ok":true},{"name":"gate on a picked project","call":"rules check choda-deck --json","expect":"exit 0 or 3, JSON with verdict and reasons","got":"exit 3, verdict blocked, reasons: rule 1, rule 2","ok":true}],"data":[]}
 regression: []
 suites: [{"workspaceId":"main","passed":2907,"skipped":57,"failed":0}]
 ---
@@ -34,7 +34,7 @@ Commits not readable here: d8c027a.
 
 | Check | Call | Expect | Got | Result |
 |---|---|---|---|---|
-| weekly active projects | activity week --json | exit 0, JSON with limit: 4 and a non-empty active | exit 0, limit 4, active 10 (top: juvenis-maxime 1490, ba-nghiep 1090, mavue-studio 990, tms 785) | pass |
+| weekly active projects | activity week --json | exit 0, JSON with limit: 4 and a non-empty active | exit 0, limit 4, active 10 (top: juvenis-maxime 1490, ba-nghiep 1090, mavue-studio 990, work-project-d 785) | pass |
 | gate on a picked project | rules check choda-deck --json | exit 0 or 3, JSON with verdict and reasons | exit 3, verdict blocked, reasons: rule 1, rule 2 | pass |
 
 ## Regression scope

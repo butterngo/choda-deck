@@ -7,8 +7,8 @@ Merged: companion PR #185 → `d318a15` (ancestry proven against `origin/main`).
 
 | # | Criterion | Evidence |
 |---|---|---|
-| 1 | Rows read "N workspaces" / "1 workspace", live only | Component test: choda-deck (3 registered, 1 archived) shows exactly "2 workspaces" (counting archived would give 3); english-companion shows "1 workspace". Live screen: "Automation Rule … 2 workspaces", "Ichiba DevOps … 1 workspace". |
-| 2 | Group headers read "N projects" / "1 project" | Component test: `group-count-ichiba` = "2 projects", `group-count-personal` = "1 project". Live screen: "ICHIBA 9 projects", "JSP 1 project". |
+| 1 | Rows read "N workspaces" / "1 workspace", live only | Component test: choda-deck (3 registered, 1 archived) shows exactly "2 workspaces" (counting archived would give 3); english-companion shows "1 workspace". Live screen: "Automation Rule … 2 workspaces", "employer-a DevOps … 1 workspace". |
+| 2 | Group headers read "N projects" / "1 project" | Component test: `group-count-employer-a` = "2 projects", `group-count-personal` = "1 project". Live screen: "EMPLOYER-A 9 projects", "JSP 1 project". |
 | 3 | Evaluator note no longer calls the counts unlabeled | `improve measure` 2026-10-12 on `d318a15` (tests 1024/1024) + improve-evaluator: 4/5; the note says the counts are "all readable without hover". The previous note said "Counts are unlabeled". |
 
 ## Steps
