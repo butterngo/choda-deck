@@ -80,7 +80,7 @@ describeIfDocker('TASK-1146 — project + workspace sync laptop → PG → lapto
   it('project org syncs laptop → PG → laptop, on create and on a later update', async () => {
     const lap1 = new SqliteTaskService(':memory:')
     const wrapped = wrapWithSyncWriteThrough(lap1, new HttpWriteClient({ remoteUrl, token: TOKEN }))
-    await wrapped.ensureProject('hc', 'Headless CMS', 'C:/dev/test/headless-cms', 'ichiba')
+    await wrapped.ensureProject('hc', 'Work Project E', 'C:/dev/test/work-project-e', 'employer-a')
     await wrapped.ensureProject('mk', 'Infrastructure', 'C:/dev/micro_k8s')
 
     const pg = await env.conn.query<{ id: string; org: string | null }>(
@@ -88,14 +88,14 @@ describeIfDocker('TASK-1146 — project + workspace sync laptop → PG → lapto
       [['hc', 'mk']]
     )
     expect(pg.rows).toEqual([
-      { id: 'hc', org: 'ichiba' },
+      { id: 'hc', org: 'employer-a' },
       { id: 'mk', org: null }
     ])
 
     const lap2 = new SqliteTaskService(':memory:')
     const loop2 = startSyncLoop({ db: lap2.syncDatabase, remoteUrl, token: TOKEN, intervalMs: 10_000_000 })
     await loop2.runOnce()
-    expect((await lap2.getProject('hc'))?.org).toBe('ichiba')
+    expect((await lap2.getProject('hc'))?.org).toBe('employer-a')
     expect((await lap2.getProject('mk'))?.org).toBeNull()
 
     // lap1 has never pulled, so its clock is still at ~2 while lap2's cursor is

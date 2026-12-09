@@ -246,7 +246,7 @@ describe('choda-deck run report', () => {
     const smokeFile = path.join(tmp, 'smoke.json')
     fs.writeFileSync(
       smokeFile,
-      JSON.stringify({ env: 'qc', base: 'https://test-api.ichiba.net/bpa/x', build: 'abc', ranAt: '2026-10-22T01:00:00Z', checks, data: ['zz_test_TASK-10_1'] })
+      JSON.stringify({ env: 'qc', base: 'https://test-api.example.com/bpa/x', build: 'abc', ranAt: '2026-10-22T01:00:00Z', checks, data: ['zz_test_TASK-10_1'] })
     )
     expect(await runReportCommand(['TASK-10', '--smoke', smokeFile], io, deps())).toBe(0)
     expect((frontmatter(reportPath()).smoke as { checks: unknown }).checks).toEqual(checks)

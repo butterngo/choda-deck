@@ -8,7 +8,7 @@ import * as path from 'node:path'
 import Database from 'better-sqlite3'
 
 const REPO_ROOT = 'C:\\dev\\choda-deck'
-const VAULT_DIR = 'C:\\Users\\hngo1_mantu\\vault\\10-Projects\\choda-deck\\docs\\decisions'
+const VAULT_DIR = 'C:\\Users\\<user>\\vault\\10-Projects\\choda-deck\\docs\\decisions'
 const KNOWLEDGE_DIR = path.join(REPO_ROOT, 'docs', 'knowledge')
 const DB_PATH = path.join(REPO_ROOT, 'data', 'database', 'choda-deck.db')
 const TODAY = '2026-04-29'

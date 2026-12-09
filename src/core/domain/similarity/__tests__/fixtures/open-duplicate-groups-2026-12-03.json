@@ -217,12 +217,12 @@
         {
           "id": "FIX-16-a",
           "createdAt": "2026-10-31T15:37:22.622Z",
-          "content": "[monitor:bpa-engine] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
+          "content": "[monitor:work-project-b-be] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
         },
         {
           "id": "FIX-16-b",
           "createdAt": "2026-10-31T15:37:25.023Z",
-          "content": "[monitor:bpa-engine] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
+          "content": "[monitor:work-project-b-be] 🟡 run TASK-2892 waiting on you since 22:16\nIts Claude Code session has been waiting for you for 20 min or more.\nepisode f541a0a1-b9b6-4396-82e1-1b1d1bf9d26d@2026-10-31T15:16:28.560Z"
         }
       ]
     },

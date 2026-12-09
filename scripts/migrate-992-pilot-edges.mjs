@@ -29,7 +29,7 @@ import fs from 'fs'
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
 
-const contentRoot = process.env.CHODA_CONTENT_ROOT ?? 'C:\\Users\\hngo1_mantu\\vault'
+const contentRoot = process.env.CHODA_CONTENT_ROOT ?? 'C:\\Users\\<user>\\vault'
 const knowledgeDir = argValue('--knowledge-dir') ?? path.join(contentRoot, 'docs', 'knowledge')
 const dbPath = resolveDbPath()
 

@@ -139,18 +139,18 @@ Rules:
 
 `tasksShipped: Array<{id, title, commits, files, tests, confidence}>`, `tasksNotDone: Array<{id, reason}>`, `testCoverageSummary: string`, `outstandingRisks: string[]`, `branchState: string`.
 
-**Canonical example** (mirrors EVT-1779256867162-5 — SESSION-1779246110272-1, TASK-800 PIM FE):
+**Canonical example** (mirrors EVT-1779256867162-5 — SESSION-1779246110272-1, TASK-800 work-project-c FE):
 
 ```json
 {
-  "summary": "TASK-800 shipped: PIM FE list-screen virtualization landed; PR #482 squash-merged. Two follow-ups carried forward (filter chip a11y, prefetch on hover).",
+  "summary": "TASK-800 shipped: work-project-c FE list-screen virtualization landed; PR #482 squash-merged. Two follow-ups carried forward (filter chip a11y, prefetch on hover).",
   "tasksDone": ["TASK-800"],
   "tasksCreated": ["TASK-805", "TASK-806"],
   "tasksCancelled": [],
-  "commits": ["a1b2c3d TASK-800 feat(pim-fe): virtualized list with row prefetch"],
+  "commits": ["a1b2c3d TASK-800 feat(work-project-c-fe): virtualized list with row prefetch"],
   "filesChanged": [
-    "src/pim/list/VirtualList.tsx (new — react-window wrapper)",
-    "src/pim/list/list-page.tsx (swap table → VirtualList)"
+    "src/work-project-c/list/VirtualList.tsx (new — react-window wrapper)",
+    "src/work-project-c/list/list-page.tsx (swap table → VirtualList)"
   ],
   "acCoverage": {
     "TASK-800": "6/6 verified (lint+vitest+build+manual smoke @ 10k rows). 0 deferred."

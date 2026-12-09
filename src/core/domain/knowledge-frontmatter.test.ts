@@ -5,7 +5,7 @@ import type { KnowledgeFrontmatter } from './knowledge-types'
 const base: Omit<KnowledgeFrontmatter, 'structured'> = {
   type: 'feature',
   title: 'Crawler list UI enhancements',
-  projectId: 'pim',
+  projectId: 'work-project-c',
   scope: 'project',
   refs: [],
   createdAt: '2026-05-29',
@@ -19,7 +19,7 @@ describe('frontmatter structured fields (TASK-988)', () => {
       structured: {
         anchorTaskId: 'TASK-910',
         realizesTasks: ['TASK-909', 'TASK-910', 'TASK-914'],
-        inWorkspaces: ['pim-trading-api', 'remote-pim-portal'],
+        inWorkspaces: ['work-project-c-api', 'work-project-c-portal'],
         effortBand: 'L',
         status: 'blocked'
       }

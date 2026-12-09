@@ -97,13 +97,13 @@ describe('scanWorkspaces', () => {
   })
 
   it('AC-4: two workspaces in one repository produce one entry listing both', async () => {
-    const repo = makeRepo('tms')
+    const repo = makeRepo('work-project-d')
     const fe = path.join(repo, 'fe')
     fs.mkdirSync(fe)
     fs.writeFileSync(path.join(fe, 'x.txt'), 'x')
     g(repo, 'add', '.')
     g(repo, 'commit', '-q', '-m', 'fe')
-    const out = await scanWorkspaces([ws('BE', repo, 'tms'), ws('FE', fe, 'tms')], { exec: noPrs })
+    const out = await scanWorkspaces([ws('BE', repo, 'work-project-d'), ws('FE', fe, 'work-project-d')], { exec: noPrs })
     expect(out).toHaveLength(1)
     expect(out[0].workspaceIds.sort()).toEqual(['BE', 'FE'])
     expect(out[0].state).toBe('ok')

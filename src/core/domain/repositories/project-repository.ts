@@ -12,7 +12,7 @@ export interface ProjectRow {
   id: string
   name: string
   cwd: string
-  // TASK-2200 — the organisation a project belongs to (ichiba, mantu, personal…).
+  // TASK-2200 — the organisation a project belongs to (employer-a, employer-b, personal…).
   // Nullable: projects created before the column, or never assigned, have none.
   org: string | null
   // TASK-3128 — null on projects created before the column until Butter fills it.

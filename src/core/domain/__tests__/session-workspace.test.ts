@@ -21,55 +21,55 @@ afterAll(async () => {
 
 describe('session per workspace', () => {
   it('creates session with workspaceId', async () => {
-    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
-    expect(s.workspaceId).toBe('workflow-engine')
+    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
+    expect(s.workspaceId).toBe('work-project-a-engine')
     expect(s.taskId).toBeNull()
     expect(s.status).toBe('active')
   })
 
   it('parallel sessions on different workspaces', async () => {
-    const fe = await svc.createSession({ projectId: 'ar', workspaceId: 'remote-workflow' })
-    expect(fe.workspaceId).toBe('remote-workflow')
+    const fe = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-remote' })
+    expect(fe.workspaceId).toBe('work-project-a-remote')
 
-    const beSess = await svc.getActiveSession('ar', 'workflow-engine')
-    const feSess = await svc.getActiveSession('ar', 'remote-workflow')
+    const beSess = await svc.getActiveSession('ar', 'work-project-a-engine')
+    const feSess = await svc.getActiveSession('ar', 'work-project-a-remote')
     expect(beSess).not.toBeNull()
     expect(feSess).not.toBeNull()
     expect(beSess!.id).not.toBe(feSess!.id)
   })
 
   it('N parallel active sessions per workspace (TASK-526)', async () => {
-    // Add 2 more on workflow-engine (already has 1 from test #1)
-    await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
-    await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
+    // Add 2 more on work-project-a-engine (already has 1 from test #1)
+    await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
+    await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
 
-    const all = (await svc.findSessions('ar', 'active')).filter((s) => s.workspaceId === 'workflow-engine')
+    const all = (await svc.findSessions('ar', 'active')).filter((s) => s.workspaceId === 'work-project-a-engine')
     expect(all.length).toBe(3)
     expect(all.every((s) => s.status === 'active')).toBe(true)
 
     // cleanup so later tests start clean
     for (const s of all) await svc.updateSession(s.id, { status: 'completed', endedAt: '2026-04-19' })
-    const fe = await svc.getActiveSession('ar', 'remote-workflow')
+    const fe = await svc.getActiveSession('ar', 'work-project-a-remote')
     if (fe) await svc.updateSession(fe.id, { status: 'completed', endedAt: '2026-04-19' })
   })
 
   it('loadLastSession scoped to workspace', async () => {
-    const be = await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
+    const be = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
     await svc.updateSession(be.id, {
       status: 'completed',
       endedAt: '2026-04-16',
       handoff: { resumePoint: 'BE resume' }
     })
 
-    const fe = await svc.createSession({ projectId: 'ar', workspaceId: 'remote-workflow' })
+    const fe = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-remote' })
     await svc.updateSession(fe.id, {
       status: 'completed',
       endedAt: '2026-04-16',
       handoff: { resumePoint: 'FE resume' }
     })
 
-    const beLast = await loadLastSession(svc, 'ar', 'workflow-engine')
-    const feLast = await loadLastSession(svc, 'ar', 'remote-workflow')
+    const beLast = await loadLastSession(svc, 'ar', 'work-project-a-engine')
+    const feLast = await loadLastSession(svc, 'ar', 'work-project-a-remote')
     expect(beLast!.resumePoint).toBe('BE resume')
     expect(feLast!.resumePoint).toBe('FE resume')
   })
@@ -144,7 +144,7 @@ describe('session per workspace', () => {
 describe('task binding (repository-level)', () => {
   it('binds task to session via updateSession', async () => {
     const task = await svc.createTask({ projectId: 'ar', title: 'TASK-105 test' })
-    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
+    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
 
     await svc.updateSession(s.id, { taskId: task.id })
     const updated = await svc.getSession(s.id)!
@@ -153,7 +153,7 @@ describe('task binding (repository-level)', () => {
 
   it('session_end with task marks task DONE', async () => {
     const task = await svc.createTask({ projectId: 'ar', title: 'TASK-106 test' })
-    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'remote-workflow' })
+    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-remote' })
     await svc.updateSession(s.id, { taskId: task.id })
     await svc.updateTask(task.id, { status: 'IN-PROGRESS' })
 
@@ -173,7 +173,7 @@ describe('task binding (repository-level)', () => {
   })
 
   it('WIP=1: session can only have 1 task', async () => {
-    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'workflow-engine' })
+    const s = await svc.createSession({ projectId: 'ar', workspaceId: 'work-project-a-engine' })
     const t1 = await svc.createTask({ projectId: 'ar', title: 'first' })
     await svc.updateSession(s.id, { taskId: t1.id })
 

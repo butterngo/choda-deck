@@ -97,15 +97,15 @@ describe('choda-deck activity week — TASK-3127', () => {
     const db = new Database(path.join(dataDir, 'database', 'choda-deck.db'))
     db.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, cwd TEXT);
       CREATE TABLE workspaces (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, cwd TEXT, archived_at TEXT);`)
-    const projects = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'tms', 'choda-deck']
+    const projects = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'work-project-d', 'choda-deck']
     for (const id of projects) {
       db.prepare('INSERT INTO projects VALUES (?, ?, ?)').run(id, id, `C:\\dev\\${id}`)
     }
     db.prepare('INSERT INTO workspaces VALUES (?, ?, ?, ?, NULL)').run(
       'BE',
-      'tms',
+      'work-project-d',
       'BE',
-      'C:\\dev\\test\\tms'
+      'C:\\dev\\test\\work-project-d'
     )
     db.close()
     const act = path.join(dataDir, 'artifacts', 'activity')
@@ -116,7 +116,7 @@ describe('choda-deck activity week — TASK-3127', () => {
       path.join(act, '2026-11-03.json'),
       day([
         { workspace: 'c:/dev/mavue-studio', activeMinutes: 200 },
-        { workspace: 'c:/dev/test/tms', activeMinutes: 90 }
+        { workspace: 'c:/dev/test/work-project-d', activeMinutes: 90 }
       ])
     )
     fs.writeFileSync(
@@ -138,7 +138,7 @@ describe('choda-deck activity week — TASK-3127', () => {
       limit: 4,
       active: [
         { projectId: 'mavue-studio', minutes: 300, registered: true },
-        { projectId: 'tms', minutes: 90, registered: true },
+        { projectId: 'work-project-d', minutes: 90, registered: true },
         { projectId: 'unregistered:c:/dev/test/workshop-mobile', minutes: 61, registered: false }
       ],
       picked: null
@@ -147,7 +147,7 @@ describe('choda-deck activity week — TASK-3127', () => {
 
   it('pick writes week-<W>.json and the next report returns the picked ids', () => {
     const dataDir = seed()
-    const ids = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'tms']
+    const ids = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'work-project-d']
     const pick = run(['activity', 'week', 'pick', ...ids, '--week', '2026-W45'], tmp, dataDir)
     expect(pick.status).toBe(0)
     const file = path.join(dataDir, 'artifacts', 'activity', 'week-2026-W45.json')
@@ -158,7 +158,7 @@ describe('choda-deck activity week — TASK-3127', () => {
 
   it('pick with 5 ids exits 1 naming rule 1 and writes no file', () => {
     const dataDir = seed()
-    const ids = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'tms', 'choda-deck']
+    const ids = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'work-project-d', 'choda-deck']
     const res = run(['activity', 'week', 'pick', ...ids, '--week', '2026-W45'], tmp, dataDir)
     expect(res.status).toBe(1)
     expect(res.stderr).toContain('rule 1')
@@ -170,7 +170,7 @@ describe('choda-deck activity week — TASK-3127', () => {
   it('pick with an unregistered id exits 1 naming that id', () => {
     const dataDir = seed()
     const res = run(
-      ['activity', 'week', 'pick', 'tms', 'no-such', '--week', '2026-W45'],
+      ['activity', 'week', 'pick', 'work-project-d', 'no-such', '--week', '2026-W45'],
       tmp,
       dataDir
     )

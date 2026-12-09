@@ -4,7 +4,7 @@ const DB_PATH = process.env.CHODA_DB_PATH || 'C:\\dev\\choda-deck\\choda-deck.db
 const svc = new SqliteTaskService(DB_PATH)
 
 const conv = svc.createConversation({
-  projectId: 'automation-rule',
+  projectId: 'work-project-a',
   title: 'task_list không hiển thị TODO tasks khi không filter — vault sync gap',
   createdBy: 'Butter',
   status: 'open',

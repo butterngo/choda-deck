@@ -39,7 +39,7 @@ export const register = (server: InstrumentedServer, svc: CodeRefOperations): vo
     'code_ref_prefix',
     {
       description:
-        'Query code_ref rows by dotted-symbol prefix (e.g. all Domain-layer anchors via symbolPrefix="Ichiba.Pim.TradingCatalog.Domain."), by exact path ("who anchors this file"), or list a whole project. Returns identity rows, not the .md notes.',
+        'Query code_ref rows by dotted-symbol prefix (e.g. all Domain-layer anchors via symbolPrefix="EmployerA.WorkProjectC.TradingCatalog.Domain."), by exact path ("who anchors this file"), or list a whole project. Returns identity rows, not the .md notes.',
       inputSchema: {
         projectId: z.string().describe('Project ID'),
         symbolPrefix: z.string().optional().describe('Match symbols starting with this prefix'),

@@ -1577,7 +1577,7 @@ var SqliteTaskService = class {
 var DB_PATH = process.env.CHODA_DB_PATH || 'C:\\dev\\choda-deck\\choda-deck.db'
 var svc = new SqliteTaskService(DB_PATH)
 var conv = svc.createConversation({
-  projectId: 'automation-rule',
+  projectId: 'work-project-a',
   title:
     'task_list kh\xF4ng hi\u1EC3n th\u1ECB TODO tasks khi kh\xF4ng filter \u2014 vault sync gap',
   createdBy: 'Butter',

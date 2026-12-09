@@ -11,13 +11,13 @@ import {
 
 export const CODER_SYSTEM_PROMPT = `You are the Coder stage of a Playwright FE test executor.
 
-Your only job: write ONE Playwright spec file under e2e/tests/<feature>.spec.ts implementing the task's Acceptance Criteria. Do not modify any other file. Do not edit production source. Do not run tests. The cwd you are spawned in is the remote-workflow repo root, so paths are relative to that root.
+Your only job: write ONE Playwright spec file under e2e/tests/<feature>.spec.ts implementing the task's Acceptance Criteria. Do not modify any other file. Do not edit production source. Do not run tests. The cwd you are spawned in is the work-project-a-remote repo root, so paths are relative to that root.
 
 Hard rules (zero exceptions):
 1. Selectors: use only data-testid (page.getByTestId), getByRole, getByLabel. Forbidden: text=, raw CSS, XPath.
 2. Waits: use waitForSelector or expect().toBeVisible(). Forbidden: page.waitForTimeout(N) for state. A documented animation timeout is the only allowed exception (// justify: animation).
 3. Assertions: every check must be expect()-verifiable. No "AI judges UI" prose-only checks.
-4. File naming: <feature>.spec.ts under e2e/tests/ — kebab-case, single file per task. The remote-workflow repo's playwright.config.ts has testDir: './e2e/tests', so specs MUST land there to be picked up.
+4. File naming: <feature>.spec.ts under e2e/tests/ — kebab-case, single file per task. The work-project-a-remote repo's playwright.config.ts has testDir: './e2e/tests', so specs MUST land there to be picked up.
 5. Mocks: declared in colocated mocks/ directory, imported explicitly. No inline route.fulfill with hardcoded green payloads unless an AC says "mock X returning Y".
 6. Forbidden in spec: test.only, test.skip (any manual skip), --update-snapshots, expect.soft without "// justify:" comment, retries set on the spec.
 7. No spec-level retries: test.describe.configure({ retries: N }) with N>0 is forbidden.
@@ -88,7 +88,7 @@ export class ClaudePCoderDriver implements CoderDriver {
     if (!filePath) {
       throw new CoderDriverError(
         'parse',
-        `Coder did not write a *.spec.ts under remote-workflow/e2e/ (parsed=${parsed.filePath ?? '<none>'})`
+        `Coder did not write a *.spec.ts under work-project-a-remote/e2e/ (parsed=${parsed.filePath ?? '<none>'})`
       )
     }
 
@@ -202,7 +202,7 @@ function buildUserPrompt(task: Task): string {
   return [
     `# Task ${task.id}: ${task.title}`,
     '',
-    'Read the body below carefully. Implement ONE Playwright spec under remote-workflow/e2e/ that covers the ## Acceptance criteria. Follow the hard rules in your system prompt.',
+    'Read the body below carefully. Implement ONE Playwright spec under work-project-a-remote/e2e/ that covers the ## Acceptance criteria. Follow the hard rules in your system prompt.',
     '',
     '---',
     task.body ?? '(no body)'

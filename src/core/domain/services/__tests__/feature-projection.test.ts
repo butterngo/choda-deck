@@ -36,7 +36,7 @@ function makeInput(overrides: Partial<FeatureProjectionInput> = {}): FeatureProj
         taskId: 'TASK-100',
         slug: 'coderef-entity',
         path: 'Domain/Product.cs',
-        symbol: 'Ichiba.Pim.Domain.Product',
+        symbol: 'EmployerA.WorkProjectC.Domain.Product',
         relation: 'modifies'
       }
     ],
@@ -90,7 +90,7 @@ describe('assertNoCodeBleed (M3 CEO)', () => {
   })
 
   it('catches a dotted Namespace.Class.Method symbol', () => {
-    expect(() => assertNoCodeBleed('ceo', 'see Ichiba.Pim.Domain.Product')).toThrow(RoleBleedError)
+    expect(() => assertNoCodeBleed('ceo', 'see EmployerA.WorkProjectC.Domain.Product')).toThrow(RoleBleedError)
   })
 
   it('catches SQL', () => {
@@ -99,7 +99,7 @@ describe('assertNoCodeBleed (M3 CEO)', () => {
 
   it('does not flag app IDs or task numbers', () => {
     expect(() =>
-      assertNoCodeBleed('ceo', 'pim-trading-api and remote-pim-portal (909+910+914)')
+      assertNoCodeBleed('ceo', 'work-project-c-api and work-project-c-portal (909+910+914)')
     ).not.toThrow()
   })
 })
@@ -170,7 +170,7 @@ describe('projectFeature dev', () => {
     const view = bundle.view as DevView
     expect(view.codeRefs).toHaveLength(1)
     expect(view.codeRefs[0].relation).toBe('modifies')
-    expect(view.codeRefs[0].symbol).toBe('Ichiba.Pim.Domain.Product')
+    expect(view.codeRefs[0].symbol).toBe('EmployerA.WorkProjectC.Domain.Product')
     expect(bundle.recall.length).toBe(1)
   })
 
@@ -196,7 +196,7 @@ describe('assertNoSymbolBleed (M3 tester)', () => {
   })
 
   it('catches a dotted Namespace.Class.Method symbol', () => {
-    expect(() => assertNoSymbolBleed('tester', 'calls Ichiba.Pim.Domain.Product')).toThrow(RoleBleedError)
+    expect(() => assertNoSymbolBleed('tester', 'calls EmployerA.WorkProjectC.Domain.Product')).toThrow(RoleBleedError)
   })
 })
 
@@ -255,17 +255,17 @@ describe('projectFeature tester', () => {
   it('relays a dotted symbol verbatim inside an AC item (source material, not bleed)', () => {
     const input = makeInput({
       realizesTasks: [
-        { taskId: 'TASK-1', title: 'clean title', status: 'DONE', acItems: ['calls Ichiba.Pim.Domain.Product'] }
+        { taskId: 'TASK-1', title: 'clean title', status: 'DONE', acItems: ['calls EmployerA.WorkProjectC.Domain.Product'] }
       ]
     })
     const view = projectFeature(input, 'tester').view as TesterView
-    expect(view.acceptanceCriteria[0].acItems[0]).toContain('Ichiba.Pim.Domain.Product')
+    expect(view.acceptanceCriteria[0].acItems[0]).toContain('EmployerA.WorkProjectC.Domain.Product')
   })
 
   it('throws symbol bleed when a realized TASK TITLE carries a dotted symbol', () => {
     const input = makeInput({
       realizesTasks: [
-        { taskId: 'TASK-1', title: 'refactor Ichiba.Pim.Domain.Product', status: 'DONE', acItems: [] }
+        { taskId: 'TASK-1', title: 'refactor EmployerA.WorkProjectC.Domain.Product', status: 'DONE', acItems: [] }
       ]
     })
     expect(() => projectFeature(input, 'tester')).toThrow(RoleBleedError)
@@ -470,6 +470,6 @@ describe('ceo-po screening (TASK-2591)', () => {
   })
 
   it('AC-5: the guard still throws when code reaches the CEO output directly', () => {
-    expect(() => assertNoCodeBleed('ceo-po', 'see Ichiba.Pim.Domain.Product')).toThrow(RoleBleedError)
+    expect(() => assertNoCodeBleed('ceo-po', 'see EmployerA.WorkProjectC.Domain.Product')).toThrow(RoleBleedError)
   })
 })

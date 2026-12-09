@@ -13,7 +13,7 @@ import {
   type FeatureProjectionBundle
 } from '../../../../core/domain/services/feature-projection'
 
-// ADR-NNN Pillar 5 (TASK-994) — B4 replay on LIVE pim data. This is the smoke
+// ADR-NNN Pillar 5 (TASK-994) — B4 replay on LIVE work-project-c data. This is the smoke
 // replay the AC requires ("score the same or better than the manual B4 run").
 // It reuses the real SqliteTaskService + builder + guards (no logic drift), and
 // SELF-SKIPS when the live DB / pilot feature is absent (CI, fresh checkouts),
@@ -57,7 +57,7 @@ function scoreQuestions(ceo: FeatureProjectionBundle, dev: FeatureProjectionBund
   }
 }
 
-describe('B4 replay on live pim data (self-skips when absent)', () => {
+describe('B4 replay on live work-project-c data (self-skips when absent)', () => {
   let svc: SqliteTaskService | null = null
   let live = false
 
@@ -75,7 +75,7 @@ describe('B4 replay on live pim data (self-skips when absent)', () => {
 
   it('scores >= the manual B4 run, M1>=6, M2>=1, M3=0/0, M4 no number-of-days', async () => {
     if (!live || !svc) {
-      console.warn('[replay] live pim feature not present — skipping B4 replay')
+      console.warn('[replay] live work-project-c feature not present — skipping B4 replay')
       return
     }
 
@@ -87,7 +87,7 @@ describe('B4 replay on live pim data (self-skips when absent)', () => {
     const yesCount = Object.values(scores).filter((v) => v === 'yes').length
 
     // Scorecard for the human running the smoke.
-    console.log('\n=== B4 replay scorecard (live pim) ===')
+    console.log('\n=== B4 replay scorecard (live work-project-c) ===')
     for (const q of Object.keys(B4_BASELINE)) {
       console.log(`  ${q}: ${scores[q]}  (B4 baseline: ${B4_BASELINE[q]})`)
     }
@@ -119,7 +119,7 @@ describe('B4 replay on live pim data (self-skips when absent)', () => {
   // TASK-995 AC #4 — tester role replay on the same live feature.
   it('tester: AC from all 7 realized tasks, seller edge case, Source column in regression scope', async () => {
     if (!live || !svc) {
-      console.warn('[replay] live pim feature not present — skipping tester replay')
+      console.warn('[replay] live work-project-c feature not present — skipping tester replay')
       return
     }
 
@@ -127,7 +127,7 @@ describe('B4 replay on live pim data (self-skips when absent)', () => {
     const view = tester.view as TesterView
     const acTaskIds = view.acceptanceCriteria.map((t) => t.taskId)
 
-    console.log('\n=== tester replay scorecard (live pim) ===')
+    console.log('\n=== tester replay scorecard (live work-project-c) ===')
     console.log(`  AC tasks collated: ${acTaskIds.join(', ')}`)
     console.log(`  edge cases: ${view.edgeCases.length}`)
     console.log(`  regression scope: ${view.regressionScope.join(' | ')}`)

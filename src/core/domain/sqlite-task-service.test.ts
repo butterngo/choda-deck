@@ -784,7 +784,7 @@ describe('SqliteTaskService', () => {
   it('N parallel active sessions per workspace (TASK-526)', async () => {
     const projectId = 'parallel-proj'
     await svc.ensureProject(projectId, projectId, '/tmp/parallel')
-    const ws = 'workflow-engine'
+    const ws = 'work-project-a-engine'
 
     const s1 = await svc.createSession({ projectId, workspaceId: ws, status: 'active' })
     const s2 = await svc.createSession({ projectId, workspaceId: ws, status: 'active' })

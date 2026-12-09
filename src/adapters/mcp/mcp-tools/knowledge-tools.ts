@@ -142,7 +142,7 @@ export const register = (
     'knowledge_register_existing',
     {
       description:
-        'Register a pre-existing knowledge MD file into the index (does NOT create or modify the file). The file must already have valid frontmatter — type, title, projectId, scope, createdAt, lastVerifiedAt. Use this to ingest ADRs that live in a repo before choda-deck started indexing it (e.g. backfilling workflow-engine ADRs into an automation-rule workspace). Upserts on slug — re-running with the same file is a no-op.',
+        'Register a pre-existing knowledge MD file into the index (does NOT create or modify the file). The file must already have valid frontmatter — type, title, projectId, scope, createdAt, lastVerifiedAt. Use this to ingest ADRs that live in a repo before choda-deck started indexing it (e.g. backfilling work-project-a-engine ADRs into an work-project-a workspace). Upserts on slug — re-running with the same file is a no-op.',
       inputSchema: {
         filePath: z.string().describe('Absolute path to the existing .md file'),
         projectId: z

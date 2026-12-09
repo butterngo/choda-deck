@@ -10,7 +10,7 @@ const {
 // is bound to tab B. Every case below states what the artifact would have CLAIMED under
 // the old activeTab-first behavior, since that is what made the wrong value dangerous.
 const TAB_A = 'http://localhost:3002/admin/projects'
-const TAB_B = 'https://timesheet.arp.mantu.com/'
+const TAB_B = 'https://timesheet.arp.example.com/'
 
 const rec = (pageUrl) => ({ pageUrl })
 

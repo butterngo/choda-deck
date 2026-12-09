@@ -20,11 +20,11 @@ import {
 
 const workspaces: WorkspaceRef[] = [
   { projectId: 'mavue-studio', cwd: 'C:\\dev\\mavue-studio' },
-  { projectId: 'tms', cwd: 'C:\\dev\\test\\tms' },
-  { projectId: 'tms', cwd: 'C:\\dev\\test\\tms\\fe' },
+  { projectId: 'work-project-d', cwd: 'C:\\dev\\test\\work-project-d' },
+  { projectId: 'work-project-d', cwd: 'C:\\dev\\test\\work-project-d\\fe' },
   { projectId: 'juvenis-maxime', cwd: 'C:\\dev\\test\\NewJuvenisMaxime' }
 ]
-const opts = { homeDir: 'C:\\Users\\hngo1_mantu' }
+const opts = { homeDir: 'C:\\Users\\<user>' }
 
 function digest(rows: { workspace: string; activeMinutes: number }[]) {
   return {
@@ -84,7 +84,7 @@ describe('mapping digest paths to projects', () => {
   })
 
   it('takes the longest workspace prefix, case- and slash-insensitively', () => {
-    expect(projectForPath('c:/dev/test/tms/fe/src', workspaces).projectId).toBe('tms')
+    expect(projectForPath('c:/dev/test/work-project-d/fe/src', workspaces).projectId).toBe('work-project-d')
     expect(projectForPath('C:\\DEV\\test\\NewJuvenisMaxime\\api', workspaces).projectId).toBe(
       'juvenis-maxime'
     )
@@ -130,38 +130,38 @@ describe('activeProjects', () => {
         digest([
           { workspace: 'c:/dev', activeMinutes: 130 },
           { workspace: 'c:/tmp/mavue-model-trial', activeMinutes: 375 },
-          { workspace: 'c:/users/hngo1_mantu/vault', activeMinutes: 90 },
-          { workspace: 'c:/users/hngo1_mantu', activeMinutes: 75 },
-          { workspace: 'c:/users/hngo1_mantu/.claude/skills', activeMinutes: 80 },
-          { workspace: 'c:/dev/test/tms', activeMinutes: 60 }
+          { workspace: 'c:/users/<user>/vault', activeMinutes: 90 },
+          { workspace: 'c:/users/<user>', activeMinutes: 75 },
+          { workspace: 'c:/users/<user>/.claude/skills', activeMinutes: 80 },
+          { workspace: 'c:/dev/test/work-project-d', activeMinutes: 60 }
         ])
       ],
       workspaces,
       opts
     )
-    expect(active.map((p) => p.projectId)).toEqual(['tms'])
+    expect(active.map((p) => p.projectId)).toEqual(['work-project-d'])
   })
 
   it('keeps a project at 60 summed minutes and drops one at 59', () => {
     const active = activeProjects(
       [
         digest([
-          { workspace: 'c:/dev/test/tms', activeMinutes: 30 },
+          { workspace: 'c:/dev/test/work-project-d', activeMinutes: 30 },
           { workspace: 'c:/dev/mavue-studio', activeMinutes: 59 }
         ]),
-        digest([{ workspace: 'c:/dev/test/tms/fe', activeMinutes: 30 }])
+        digest([{ workspace: 'c:/dev/test/work-project-d/fe', activeMinutes: 30 }])
       ],
       workspaces,
       opts
     )
-    expect(active).toEqual([{ projectId: 'tms', minutes: 60, registered: true }])
+    expect(active).toEqual([{ projectId: 'work-project-d', minutes: 60, registered: true }])
   })
 
   it('sorts by minutes descending', () => {
     const active = activeProjects(
       [
         digest([
-          { workspace: 'c:/dev/test/tms', activeMinutes: 100 },
+          { workspace: 'c:/dev/test/work-project-d', activeMinutes: 100 },
           { workspace: 'c:/dev/mavue-studio', activeMinutes: 300 },
           { workspace: 'c:/dev/test/newjuvenismaxime', activeMinutes: 200 }
         ])
@@ -169,19 +169,19 @@ describe('activeProjects', () => {
       workspaces,
       opts
     )
-    expect(active.map((p) => p.projectId)).toEqual(['mavue-studio', 'juvenis-maxime', 'tms'])
+    expect(active.map((p) => p.projectId)).toEqual(['mavue-studio', 'juvenis-maxime', 'work-project-d'])
   })
 })
 
 describe('validatePick', () => {
-  const known = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'tms', 'choda-deck']
+  const known = ['juvenis-maxime', 'ba-nghiep', 'mavue-studio', 'work-project-d', 'choda-deck']
 
   it('refuses five projects, naming rule 1', () => {
     expect(validatePick(known, known)).toMatch(/rule 1/)
   })
 
   it('refuses an id that is not a registered project, naming it', () => {
-    expect(validatePick(['tms', 'nope'], known)).toContain('"nope"')
+    expect(validatePick(['work-project-d', 'nope'], known)).toContain('"nope"')
   })
 
   it('accepts four registered projects', () => {
@@ -200,12 +200,12 @@ describe('week pick file', () => {
     expect(weekReport(dir, '2026-W45', workspaces, opts).picked).toBeNull()
     writeWeekPick(dir, {
       week: '2026-W45',
-      picked: ['tms', 'mavue-studio'],
+      picked: ['work-project-d', 'mavue-studio'],
       pickedAt: '2026-11-06T00:00:00Z',
       swaps: []
     })
     expect(fs.existsSync(path.join(dir, 'activity', 'week-2026-W45.json'))).toBe(true)
-    expect(weekReport(dir, '2026-W45', workspaces, opts).picked).toEqual(['tms', 'mavue-studio'])
+    expect(weekReport(dir, '2026-W45', workspaces, opts).picked).toEqual(['work-project-d', 'mavue-studio'])
     expect(readWeekPick(dir, '2026-W45')?.swaps).toEqual([])
   })
 
@@ -213,14 +213,14 @@ describe('week pick file', () => {
     fs.mkdirSync(path.join(dir, 'activity'), { recursive: true })
     fs.writeFileSync(
       path.join(dir, 'activity', '2026-11-03.json'),
-      JSON.stringify(digest([{ workspace: 'c:/dev/test/tms', activeMinutes: 120 }]))
+      JSON.stringify(digest([{ workspace: 'c:/dev/test/work-project-d', activeMinutes: 120 }]))
     )
     fs.writeFileSync(
       path.join(dir, 'activity', '2026-11-10.json'),
       JSON.stringify(digest([{ workspace: 'c:/dev/mavue-studio', activeMinutes: 500 }]))
     )
     expect(weekReport(dir, '2026-W45', workspaces, opts).active).toEqual([
-      { projectId: 'tms', minutes: 120, registered: true }
+      { projectId: 'work-project-d', minutes: 120, registered: true }
     ])
   })
 })

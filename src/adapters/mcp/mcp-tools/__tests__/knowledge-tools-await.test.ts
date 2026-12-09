@@ -12,7 +12,7 @@ import type {
 // async KnowledgeOperations facade before handing the result to textResponse.
 // The facade returns Promise<…> for all methods; a missing await stringifies the
 // pending Promise to "{}" — which is exactly how knowledge_list/get reached the
-// user empty in the 2026-05-29 PIM pilot. Mocks here are ASYNC on purpose: the
+// user empty in the 2026-05-29 work-project-c pilot. Mocks here are ASYNC on purpose: the
 // pre-existing tool tests used sync mocks, which made the missing await invisible.
 
 interface CapturedTool {
@@ -50,7 +50,7 @@ function findTool(tools: CapturedTool[], name: string): CapturedTool {
 function listItem(slug: string): KnowledgeListItem {
   return {
     slug,
-    projectId: 'pim',
+    projectId: 'work-project-c',
     workspaceId: null,
     scope: 'project',
     type: 'decision',
@@ -68,7 +68,7 @@ function getEntry(slug: string): KnowledgeEntry {
     frontmatter: {
       type: 'decision',
       title: slug,
-      projectId: 'pim',
+      projectId: 'work-project-c',
       workspaceId: undefined,
       scope: 'project',
       refs: [],
@@ -94,7 +94,7 @@ describe('knowledge_* handlers await the async facade (TASK-990)', () => {
     } as unknown as KnowledgeOperations
     knowledgeTools.register(server, svc)
 
-    const result = await findTool(tools, 'knowledge_list').cb({ projectId: 'pim' })
+    const result = await findTool(tools, 'knowledge_list').cb({ projectId: 'work-project-c' })
     const parsed = parseText<KnowledgeListItem[]>(result)
 
     expect(Array.isArray(parsed)).toBe(true)
@@ -114,13 +114,13 @@ describe('knowledge_* handlers await the async facade (TASK-990)', () => {
     knowledgeTools.register(server, svc)
     const list = findTool(tools, 'knowledge_list')
 
-    await list.cb({ projectId: 'pim' })
-    await list.cb({ projectId: 'pim', workspaceId: '' })
-    await list.cb({ projectId: 'pim', workspaceId: 'pim-trading-api' })
+    await list.cb({ projectId: 'work-project-c' })
+    await list.cb({ projectId: 'work-project-c', workspaceId: '' })
+    await list.cb({ projectId: 'work-project-c', workspaceId: 'work-project-c-api' })
 
     expect(listCalls[0]?.workspaceId).toBeUndefined()
     expect(listCalls[1]?.workspaceId).toBeNull()
-    expect(listCalls[2]?.workspaceId).toBe('pim-trading-api')
+    expect(listCalls[2]?.workspaceId).toBe('work-project-c-api')
   })
 
   it('knowledge_get resolves the Promise — returns the entry, not "{}"', async () => {
@@ -134,7 +134,7 @@ describe('knowledge_* handlers await the async facade (TASK-990)', () => {
     const parsed = parseText<KnowledgeEntry>(result)
 
     expect(parsed.slug).toBe('a')
-    expect(parsed.frontmatter.projectId).toBe('pim')
+    expect(parsed.frontmatter.projectId).toBe('work-project-c')
   })
 
   it('knowledge_get awaits before the not-found check — null yields the message', async () => {

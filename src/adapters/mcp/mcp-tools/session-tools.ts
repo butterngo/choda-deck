@@ -168,7 +168,7 @@ export const register = (
         taskId: z
           .string()
           .describe('Task ID to work on — set to IN-PROGRESS when the session starts'),
-        workspaceId: z.string().optional().describe('Workspace ID (e.g. workflow-engine)'),
+        workspaceId: z.string().optional().describe('Workspace ID (e.g. work-project-a-engine)'),
         cwd: z
           .string()
           .optional()

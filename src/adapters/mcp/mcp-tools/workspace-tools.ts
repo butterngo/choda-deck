@@ -35,7 +35,7 @@ export const register = (server: InstrumentedServer, svc: WorkspaceToolsDeps): v
         'Add a workspace to a project. A workspace = a terminal/cwd (e.g. BE, FE, worktree). Rejects duplicate id. Warns when cwd does not exist on disk.',
       inputSchema: {
         projectId: z.string().describe('Parent project ID'),
-        id: z.string().describe('Workspace ID (e.g. workflow-engine)'),
+        id: z.string().describe('Workspace ID (e.g. work-project-a-engine)'),
         label: z.string().describe('Short label (e.g. BE, FE, Main)'),
         cwd: z.string().describe('Working directory path')
       }

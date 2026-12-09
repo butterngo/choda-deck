@@ -34,7 +34,7 @@ describe('writeAcReport + reportHasFailure', () => {
   it('serialises report to ac-report.json', () => {
     const report: AcReport = {
       taskId: 'TASK-001',
-      workspaceId: 'remote-workflow',
+      workspaceId: 'work-project-a-remote',
       branch: 'feat/x',
       startedAt: '2026-01-01T00:00:00Z',
       endedAt: '2026-01-01T00:01:00Z',

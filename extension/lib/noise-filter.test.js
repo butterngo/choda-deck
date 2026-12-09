@@ -25,7 +25,7 @@ describe('isExcluded — telemetry deny-list (AC-1, AC-2)', () => {
   })
 
   it.each([
-    'https://abook.mantu.com/ABookApi/api/Templates/GetEmployeeThumbnail?Id=7',
+    'https://abook.example.com/ABookApi/api/Templates/GetEmployeeThumbnail?Id=7',
     'https://api.shop.ex/cart',
     'https://api.shop.ex/v2/track-order', // "track" alone must NOT match
     'https://api.shop.ex/analytics-report' // an app's OWN analytics screen is real

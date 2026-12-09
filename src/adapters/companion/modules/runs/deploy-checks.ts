@@ -1,6 +1,6 @@
 // TASK-2605 — tick a run's deploy checklist from the companion, per environment.
 // Butter, 2026-10-21: ticks live in the choda DB per environment, shared with
-// /ichiba-deploy (which writes through MCP, TASK-2606), and sync.
+// /employer-a-deploy (which writes through MCP, TASK-2606), and sync.
 //
 //   GET  /runs/<goal>/deploy-checks  → { qc: { [itemKey]: { doneBy, doneAt, note } }, prod: {…} }
 //   POST /runs/<goal>/deploy-checks  { env, itemKey, done, note? } → the same shape

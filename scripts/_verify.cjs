@@ -1491,7 +1491,7 @@ var SqliteTaskService = class {
 // scripts/_verify.ts
 var DB_PATH = process.env.CHODA_DB_PATH || "C:\\dev\\choda-deck\\choda-deck.db";
 var svc = new SqliteTaskService(DB_PATH);
-var projects = ["automation-rule", "choda-deck", "task-management"];
+var projects = ["work-project-a", "choda-deck", "task-management"];
 for (const projectId of projects) {
   const tasks = svc.findTasks({ projectId });
   const withBody = tasks.filter((t) => !!t.body).length;

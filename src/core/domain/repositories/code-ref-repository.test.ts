@@ -17,7 +17,7 @@ beforeEach(() => {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   initSchema(db)
-  db.prepare('INSERT INTO projects (id, name, cwd) VALUES (?, ?, ?)').run('pim', 'PIM', tmpDir)
+  db.prepare('INSERT INTO projects (id, name, cwd) VALUES (?, ?, ?)').run('work-project-c', 'work-project-c', tmpDir)
   repo = new CodeRefRepository(db)
 })
 
@@ -31,10 +31,10 @@ describe('CodeRefRepository identity + re-pin', () => {
     const row = repo.upsert(
       {
         slug: 'coderef-product-entity',
-        projectId: 'pim',
-        workspaceId: 'pim-trading-api',
+        projectId: 'work-project-c',
+        workspaceId: 'work-project-c-api',
         path: 'Domain/Product.cs',
-        symbol: 'Ichiba.Pim.TradingCatalog.Domain.Product',
+        symbol: 'EmployerA.WorkProjectC.TradingCatalog.Domain.Product',
         lineHint: 42,
         commitSha: 'sha-1'
       },
@@ -42,37 +42,37 @@ describe('CodeRefRepository identity + re-pin', () => {
     )
     expect(row.slug).toBe('coderef-product-entity')
     expect(repo.get('coderef-product-entity')?.symbol).toBe(
-      'Ichiba.Pim.TradingCatalog.Domain.Product'
+      'EmployerA.WorkProjectC.TradingCatalog.Domain.Product'
     )
   })
 
   it('re-pins SHA on a duplicate identity instead of inserting a new row', () => {
     repo.upsert(
-      { slug: 'first', projectId: 'pim', path: 'Domain/Product.cs', symbol: 'A.B.C', commitSha: 'old' },
+      { slug: 'first', projectId: 'work-project-c', path: 'Domain/Product.cs', symbol: 'A.B.C', commitSha: 'old' },
       NOW
     )
     const second = repo.upsert(
       // Different slug, SAME identity tuple → must UPDATE the original row.
-      { slug: 'second', projectId: 'pim', path: 'Domain/Product.cs', symbol: 'A.B.C', commitSha: 'new' },
+      { slug: 'second', projectId: 'work-project-c', path: 'Domain/Product.cs', symbol: 'A.B.C', commitSha: 'new' },
       '2026-06-01'
     )
     expect(second.slug).toBe('first') // original slug retained
     expect(second.commitSha).toBe('new') // SHA re-pinned
     expect(second.lastVerifiedAt).toBe('2026-06-01')
     expect(repo.get('second')).toBeNull() // no second row created
-    const all = repo.listByPrefix({ projectId: 'pim' })
+    const all = repo.listByPrefix({ projectId: 'work-project-c' })
     expect(all).toHaveLength(1)
   })
 
   it('treats NULL symbol as identity-distinct from a non-null symbol on the same path', () => {
-    repo.upsert({ slug: 'file-level', projectId: 'pim', path: 'page.tsx' }, NOW)
-    repo.upsert({ slug: 'symbol-level', projectId: 'pim', path: 'page.tsx', symbol: 'X.Y' }, NOW)
-    expect(repo.listByPrefix({ projectId: 'pim', path: 'page.tsx' })).toHaveLength(2)
+    repo.upsert({ slug: 'file-level', projectId: 'work-project-c', path: 'page.tsx' }, NOW)
+    repo.upsert({ slug: 'symbol-level', projectId: 'work-project-c', path: 'page.tsx', symbol: 'X.Y' }, NOW)
+    expect(repo.listByPrefix({ projectId: 'work-project-c', path: 'page.tsx' })).toHaveLength(2)
   })
 
   it('collapses two file-level (NULL symbol) writes to one row', () => {
-    repo.upsert({ slug: 'a', projectId: 'pim', path: 'page.tsx', commitSha: 's1' }, NOW)
-    const b = repo.upsert({ slug: 'b', projectId: 'pim', path: 'page.tsx', commitSha: 's2' }, NOW)
+    repo.upsert({ slug: 'a', projectId: 'work-project-c', path: 'page.tsx', commitSha: 's1' }, NOW)
+    const b = repo.upsert({ slug: 'b', projectId: 'work-project-c', path: 'page.tsx', commitSha: 's2' }, NOW)
     expect(b.slug).toBe('a')
     expect(b.commitSha).toBe('s2')
   })
@@ -81,33 +81,33 @@ describe('CodeRefRepository identity + re-pin', () => {
 describe('CodeRefRepository prefix query', () => {
   beforeEach(() => {
     repo.upsert(
-      { slug: 'd1', projectId: 'pim', path: 'Domain/Product.cs', symbol: 'Ichiba.Pim.Domain.Product' },
+      { slug: 'd1', projectId: 'work-project-c', path: 'Domain/Product.cs', symbol: 'EmployerA.WorkProjectC.Domain.Product' },
       NOW
     )
     repo.upsert(
-      { slug: 'd2', projectId: 'pim', path: 'Domain/Seller.cs', symbol: 'Ichiba.Pim.Domain.Seller' },
+      { slug: 'd2', projectId: 'work-project-c', path: 'Domain/Seller.cs', symbol: 'EmployerA.WorkProjectC.Domain.Seller' },
       NOW
     )
     repo.upsert(
-      { slug: 'a1', projectId: 'pim', path: 'App/Handler.cs', symbol: 'Ichiba.Pim.Application.Handler' },
+      { slug: 'a1', projectId: 'work-project-c', path: 'App/Handler.cs', symbol: 'EmployerA.WorkProjectC.Application.Handler' },
       NOW
     )
   })
 
   it('returns only symbols under the requested prefix', () => {
-    const domain = repo.listByPrefix({ projectId: 'pim', symbolPrefix: 'Ichiba.Pim.Domain.' })
+    const domain = repo.listByPrefix({ projectId: 'work-project-c', symbolPrefix: 'EmployerA.WorkProjectC.Domain.' })
     expect(domain.map((r) => r.slug).sort()).toEqual(['d1', 'd2'])
   })
 
   it('lists the whole project with no filter', () => {
-    expect(repo.listByPrefix({ projectId: 'pim' })).toHaveLength(3)
+    expect(repo.listByPrefix({ projectId: 'work-project-c' })).toHaveLength(3)
   })
 })
 
 describe('TOUCHES edges', () => {
   beforeEach(() => {
-    repo.upsert({ slug: 'cr-a', projectId: 'pim', path: 'a.cs' }, NOW)
-    repo.upsert({ slug: 'cr-b', projectId: 'pim', path: 'b.cs' }, NOW)
+    repo.upsert({ slug: 'cr-a', projectId: 'work-project-c', path: 'a.cs' }, NOW)
+    repo.upsert({ slug: 'cr-b', projectId: 'work-project-c', path: 'b.cs' }, NOW)
   })
 
   it('adds edges with a required relation and reads them per task', () => {

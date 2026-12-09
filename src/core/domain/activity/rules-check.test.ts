@@ -35,12 +35,12 @@ beforeEach(() => {
   db.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT, cwd TEXT);
     CREATE TABLE workspaces (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, cwd TEXT, archived_at TEXT);
     CREATE TABLE tasks (id TEXT PRIMARY KEY, project_id TEXT, status TEXT, updated_at TEXT);`)
-  for (const id of ['tms', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime', 'capabilities']) {
+  for (const id of ['work-project-d', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime', 'work-project-k']) {
     db.prepare('INSERT INTO projects VALUES (?, ?, ?)').run(id, id, `C:\\dev\\${id}`)
   }
   writeWeekPick(dir, {
     week: WEEK,
-    picked: ['tms', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime'],
+    picked: ['work-project-d', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime'],
     pickedAt: '2026-11-02T00:00:00Z',
     swaps: []
   })
@@ -60,14 +60,14 @@ const check = (projectId: string, gh: GhRunner = noPrs): ReturnType<typeof rules
 
 // TASK-3492 — rule 1 counts projects waiting on Butter; it never reads the week pick.
 function waitOn(n: number): void {
-  const ids = ['mavue-studio', 'ba-nghiep', 'juvenis-maxime', 'capabilities']
+  const ids = ['mavue-studio', 'ba-nghiep', 'juvenis-maxime', 'work-project-k']
   for (let i = 0; i < n; i++) task(`TASK-W${i}`, ids[i], 'IMPLEMENTED', '2025-01-01')
 }
 
 describe('rulesCheck — rule 1', () => {
   it('passes a project with nothing waiting anywhere', () => {
-    expect(check('tms')).toEqual({
-      projectId: 'tms',
+    expect(check('work-project-d')).toEqual({
+      projectId: 'work-project-d',
       week: WEEK,
       verdict: 'pass',
       reasons: [],
@@ -79,33 +79,33 @@ describe('rulesCheck — rule 1', () => {
     fs.rmSync(weekPickFile(dir, WEEK))
     expect(fs.readdirSync(dir).filter((f) => f.startsWith('week-'))).toEqual([])
     waitOn(3)
-    expect(check('tms').reasons).toEqual([])
+    expect(check('work-project-d').reasons).toEqual([])
   })
 
   it('with 3 other projects waiting, gives no rule-1 reason', () => {
     waitOn(3)
-    expect(check('tms').verdict).toBe('pass')
+    expect(check('work-project-d').verdict).toBe('pass')
   })
 
   it('with 4 other projects waiting, blocks naming each with its tasks or PR', () => {
     waitOn(3)
-    db.prepare("UPDATE projects SET cwd = 'C:\\dev\\pr-repo' WHERE id = 'capabilities'").run()
-    task('TASK-R', 'capabilities', 'READY', '2026-11-05')
+    db.prepare("UPDATE projects SET cwd = 'C:\\dev\\pr-repo' WHERE id = 'work-project-k'").run()
+    task('TASK-R', 'work-project-k', 'READY', '2026-11-05')
     const gh: GhRunner = (cwd) => (cwd.endsWith('pr-repo') ? [greenPr] : [])
-    const r = check('tms', gh)
+    const r = check('work-project-d', gh)
     expect(r.verdict).toBe('blocked')
     expect(r.reasons).toHaveLength(1)
     expect(r.reasons[0].rule).toBe(1)
     for (const s of ['mavue-studio: TASK-W0', 'ba-nghiep: TASK-W1', 'juvenis-maxime: TASK-W2']) {
       expect(r.reasons[0].message).toContain(s)
     }
-    expect(r.reasons[0].message).toContain(`capabilities: ${greenPr.url}`)
+    expect(r.reasons[0].message).toContain(`work-project-k: ${greenPr.url}`)
   })
 
   it('a project already waiting gets its rule-2 reason only, even with 4 others waiting', () => {
     waitOn(4)
-    task('TASK-1', 'tms', 'IMPLEMENTED')
-    expect(check('tms').reasons.map((r) => r.rule)).toEqual([2])
+    task('TASK-1', 'work-project-d', 'IMPLEMENTED')
+    expect(check('work-project-d').reasons.map((r) => r.rule)).toEqual([2])
   })
 
   it('asks gh only about projects with an IMPLEMENTED task or a task touched in 7 days', () => {
@@ -113,18 +113,18 @@ describe('rulesCheck — rule 1', () => {
     task('TASK-NEW', 'ba-nghiep', 'DONE', '2026-11-04T00:00:00.000Z')
     task('TASK-IMP', 'juvenis-maxime', 'IMPLEMENTED', '2025-01-01')
     const asked: string[] = []
-    check('tms', (cwd) => {
+    check('work-project-d', (cwd) => {
       asked.push(cwd)
       return []
     })
     // juvenis-maxime already waits on its IMPLEMENTED task, so gh is not asked
-    expect(asked).toEqual(['C:\\dev\\tms', 'C:\\dev\\ba-nghiep'])
+    expect(asked).toEqual(['C:\\dev\\work-project-d', 'C:\\dev\\ba-nghiep'])
   })
 })
 
 describe('rulesCheck — rule 2', () => {
   it('a green open PR blocks with a rule-2 reason whose url is that PR', () => {
-    const r = check('tms', prs([greenPr]))
+    const r = check('work-project-d', prs([greenPr]))
     expect(r.verdict).toBe('blocked')
     expect(r.reasons).toEqual([
       { rule: 2, message: expect.stringContaining(greenPr.url), url: greenPr.url }
@@ -135,7 +135,7 @@ describe('rulesCheck — rule 2', () => {
     expect(isGreen(failingPr)).toBe(false)
     expect(isGreen(pendingPr)).toBe(false)
     expect(isGreen({ url: 'u', statusCheckRollup: [] })).toBe(false)
-    const r = check('tms', prs([failingPr, pendingPr]))
+    const r = check('work-project-d', prs([failingPr, pendingPr]))
     expect(r.verdict).toBe('pass')
     expect(r.reasons).toEqual([])
   })
@@ -144,40 +144,40 @@ describe('rulesCheck — rule 2', () => {
     const broken: GhRunner = () => {
       throw new Error('spawn gh ENOENT')
     }
-    const r = check('tms', broken)
+    const r = check('work-project-d', broken)
     expect(r.verdict).toBe('pass')
     expect(r.warnings[0]).toContain('cannot check PRs: spawn gh ENOENT')
   })
 
   it('one IMPLEMENTED task, however old, blocks naming it; none passes', () => {
-    task('TASK-1', 'tms', 'IMPLEMENTED', '2025-01-01')
-    const r = check('tms', noPrs)
+    task('TASK-1', 'work-project-d', 'IMPLEMENTED', '2025-01-01')
+    const r = check('work-project-d', noPrs)
     expect(r.verdict).toBe('blocked')
     expect(r.reasons).toHaveLength(1)
     expect(r.reasons[0]).toMatchObject({ rule: 2 })
     expect(r.reasons[0].message).toContain('TASK-1')
 
     db.prepare("UPDATE tasks SET status = 'DONE' WHERE id = 'TASK-1'").run()
-    expect(check('tms', noPrs).verdict).toBe('pass')
+    expect(check('work-project-d', noPrs).verdict).toBe('pass')
   })
 })
 
 describe('swapWeekSlot', () => {
   it('a clean picked project hands its slot over and the swap is recorded', () => {
-    const res = swapWeekSlot(db, dir, WEEK, 'tms', 'capabilities', {
+    const res = swapWeekSlot(db, dir, WEEK, 'work-project-d', 'work-project-k', {
       gh: noPrs,
       now: new Date('2026-11-06T10:00:00Z')
     })
     expect(res.ok).toBe(true)
     const pick = readWeekPick(dir, WEEK)!
-    expect(pick.picked).toEqual(['capabilities', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime'])
-    expect(pick.swaps).toEqual([{ out: 'tms', in: 'capabilities', at: '2026-11-06T10:00:00.000Z' }])
+    expect(pick.picked).toEqual(['work-project-k', 'mavue-studio', 'ba-nghiep', 'juvenis-maxime'])
+    expect(pick.swaps).toEqual([{ out: 'work-project-d', in: 'work-project-k', at: '2026-11-06T10:00:00.000Z' }])
   })
 
   it('a READY task in <out> refuses with code 3 naming it and leaves the file byte-identical', () => {
-    task('TASK-9', 'tms', 'READY')
+    task('TASK-9', 'work-project-d', 'READY')
     const before = fs.readFileSync(weekPickFile(dir, WEEK))
-    const res = swapWeekSlot(db, dir, WEEK, 'tms', 'capabilities', { gh: noPrs })
+    const res = swapWeekSlot(db, dir, WEEK, 'work-project-d', 'work-project-k', { gh: noPrs })
     expect(res).toMatchObject({ ok: false, code: 3 })
     expect(!res.ok && res.error).toContain('TASK-9')
     expect(fs.readFileSync(weekPickFile(dir, WEEK)).equals(before)).toBe(true)
@@ -185,31 +185,31 @@ describe('swapWeekSlot', () => {
 
   it('a green open PR in <out> refuses with code 3 naming the PR and leaves the file unchanged', () => {
     const before = fs.readFileSync(weekPickFile(dir, WEEK))
-    const res = swapWeekSlot(db, dir, WEEK, 'tms', 'capabilities', { gh: prs([greenPr]) })
+    const res = swapWeekSlot(db, dir, WEEK, 'work-project-d', 'work-project-k', { gh: prs([greenPr]) })
     expect(res).toMatchObject({ ok: false, code: 3 })
     expect(!res.ok && res.error).toContain(greenPr.url)
     expect(fs.readFileSync(weekPickFile(dir, WEEK)).equals(before)).toBe(true)
   })
 
   it('--override swaps an unclean project and records the reason', () => {
-    task('TASK-9', 'tms', 'IN-PROGRESS')
-    const res = swapWeekSlot(db, dir, WEEK, 'tms', 'capabilities', {
+    task('TASK-9', 'work-project-d', 'IN-PROGRESS')
+    const res = swapWeekSlot(db, dir, WEEK, 'work-project-d', 'work-project-k', {
       override: 'client paused the project',
       gh: noPrs
     })
     expect(res.ok).toBe(true)
     expect(readWeekPick(dir, WEEK)!.swaps[0]).toMatchObject({
-      out: 'tms',
-      in: 'capabilities',
+      out: 'work-project-d',
+      in: 'work-project-k',
       override: 'client paused the project'
     })
   })
 
   it('refuses with code 1 when <out> is not picked or <in> already is, naming the id', () => {
-    const notPicked = swapWeekSlot(db, dir, WEEK, 'capabilities', 'tms', { gh: noPrs })
+    const notPicked = swapWeekSlot(db, dir, WEEK, 'work-project-k', 'work-project-d', { gh: noPrs })
     expect(notPicked).toMatchObject({ ok: false, code: 1 })
-    expect(!notPicked.ok && notPicked.error).toContain('"capabilities"')
-    const already = swapWeekSlot(db, dir, WEEK, 'tms', 'mavue-studio', { gh: noPrs })
+    expect(!notPicked.ok && notPicked.error).toContain('"work-project-k"')
+    const already = swapWeekSlot(db, dir, WEEK, 'work-project-d', 'mavue-studio', { gh: noPrs })
     expect(already).toMatchObject({ ok: false, code: 1 })
     expect(!already.ok && already.error).toContain('"mavue-studio"')
   })

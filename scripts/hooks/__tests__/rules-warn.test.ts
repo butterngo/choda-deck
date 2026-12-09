@@ -22,10 +22,10 @@ function runHook(cli: string, input: string) {
 }
 
 const blocked = {
-  projectId: 'capabilities',
+  projectId: 'work-project-k',
   week: '2026-W45',
   verdict: 'blocked',
-  reasons: [{ rule: 1, message: "rule 1: capabilities is not one of 2026-W45's projects (tms)" }],
+  reasons: [{ rule: 1, message: "rule 1: work-project-k is not one of 2026-W45's projects (work-project-d)" }],
   warnings: []
 }
 
@@ -48,9 +48,9 @@ describe('rules-warn hook', () => {
   })
 
   it('a picked project with nothing waiting prints nothing, and exits 0', () => {
-    const pass = { ...blocked, projectId: 'tms', verdict: 'pass', reasons: [] }
+    const pass = { ...blocked, projectId: 'work-project-d', verdict: 'pass', reasons: [] }
     const cli = stubCli('pass', `process.stdout.write(${JSON.stringify(JSON.stringify(pass))})`)
-    const res = runHook(cli, JSON.stringify({ cwd: 'C:/dev/test/tms' }))
+    const res = runHook(cli, JSON.stringify({ cwd: 'C:/dev/test/work-project-d' }))
     expect(res.status).toBe(0)
     expect(res.stdout).toBe('')
   })

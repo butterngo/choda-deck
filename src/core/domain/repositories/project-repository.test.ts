@@ -57,29 +57,29 @@ describe('schema migration — projects.org', () => {
 
 describe('ProjectRepository — org', () => {
   it('ensure stores org and get/list return it', () => {
-    projects.ensure('a', 'A', 'C:\\a', 'ichiba')
+    projects.ensure('a', 'A', 'C:\\a', 'employer-a')
     projects.ensure('b', 'B', 'C:\\b')
-    expect(projects.get('a')).toEqual({ id: 'a', name: 'A', cwd: 'C:\\a', org: 'ichiba', purpose: null })
+    expect(projects.get('a')).toEqual({ id: 'a', name: 'A', cwd: 'C:\\a', org: 'employer-a', purpose: null })
     expect(projects.get('b')?.org).toBeNull()
     expect(projects.list().map((p) => [p.id, p.org])).toEqual([
-      ['a', 'ichiba'],
+      ['a', 'employer-a'],
       ['b', null]
     ])
   })
 
   it('list(org) returns only that org and excludes projects with no org', () => {
-    projects.ensure('a', 'A', 'C:\\a', 'ichiba')
-    projects.ensure('b', 'B', 'C:\\b', 'mantu')
+    projects.ensure('a', 'A', 'C:\\a', 'employer-a')
+    projects.ensure('b', 'B', 'C:\\b', 'employer-b')
     projects.ensure('c', 'C', 'C:\\c')
-    expect(projects.list('ichiba').map((p) => p.id)).toEqual(['a'])
-    expect(projects.list('mantu').map((p) => p.id)).toEqual(['b'])
+    expect(projects.list('employer-a').map((p) => p.id)).toEqual(['a'])
+    expect(projects.list('employer-b').map((p) => p.id)).toEqual(['b'])
     expect(projects.list('nobody')).toEqual([])
   })
 
   it('ensure without org does not clear an org already set', () => {
-    projects.ensure('a', 'A', 'C:\\a', 'ichiba')
+    projects.ensure('a', 'A', 'C:\\a', 'employer-a')
     projects.ensure('a', 'A', 'C:\\a')
-    expect(projects.get('a')?.org).toBe('ichiba')
+    expect(projects.get('a')?.org).toBe('employer-a')
   })
 
   it('ensure sets org on an existing project, and null clears it', () => {
@@ -92,8 +92,8 @@ describe('ProjectRepository — org', () => {
 
   it('ensure still leaves name and cwd of an existing project unchanged', () => {
     projects.ensure('a', 'A', 'C:\\a')
-    projects.ensure('a', 'Renamed', 'C:\\elsewhere', 'ichiba')
-    expect(projects.get('a')).toEqual({ id: 'a', name: 'A', cwd: 'C:\\a', org: 'ichiba', purpose: null })
+    projects.ensure('a', 'Renamed', 'C:\\elsewhere', 'employer-a')
+    expect(projects.get('a')).toEqual({ id: 'a', name: 'A', cwd: 'C:\\a', org: 'employer-a', purpose: null })
   })
 })
 
@@ -134,8 +134,8 @@ describe('ProjectRepository — remove', () => {
 
 describe('ProjectRepository.update', () => {
   it('changes cwd only and leaves name + org alone', () => {
-    projects.ensure('p', 'P', 'C:\\old', 'ichiba')
-    expect(projects.update('p', { cwd: 'C:\\new' })).toEqual({ id: 'p', name: 'P', cwd: 'C:\\new', org: 'ichiba', purpose: null })
+    projects.ensure('p', 'P', 'C:\\old', 'employer-a')
+    expect(projects.update('p', { cwd: 'C:\\new' })).toEqual({ id: 'p', name: 'P', cwd: 'C:\\new', org: 'employer-a', purpose: null })
     expect(projects.get('p')?.cwd).toBe('C:\\new')
   })
 
@@ -170,8 +170,8 @@ describe('ProjectRepository — purpose', () => {
 
   it('ensure stores purpose; ensure without it keeps the stored value', () => {
     projects.ensure('a', 'A', 'C:\\a', undefined, 'fun')
-    projects.ensure('a', 'A', 'C:\\a', 'ichiba')
-    expect(projects.get('a')).toMatchObject({ org: 'ichiba', purpose: 'fun' })
+    projects.ensure('a', 'A', 'C:\\a', 'employer-a')
+    expect(projects.get('a')).toMatchObject({ org: 'employer-a', purpose: 'fun' })
   })
 
   it('update sets purpose; an update without purpose leaves it unchanged', () => {

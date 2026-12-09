@@ -1,6 +1,6 @@
 // scripts/migrate-988-pilot-proxies.mjs
 // One-shot migration (TASK-988 / ADR-NNN unified knowledge graph):
-// retype the 11 PIM pilot proxy entries from their decision/learning proxies to
+// retype the 11 work-project-c pilot proxy entries from their decision/learning proxies to
 // the real first-class types (feature / code_ref / gotcha), populate the
 // code_refs + task_code_refs tables from the markdown Anchor sections + TOUCHES
 // tables, and strip the now-redundant `> kind: …` blockquote markers from each
@@ -22,7 +22,7 @@ import fs from 'fs'
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
 
-const contentRoot = process.env.CHODA_CONTENT_ROOT ?? 'C:\\Users\\hngo1_mantu\\vault'
+const contentRoot = process.env.CHODA_CONTENT_ROOT ?? 'C:\\Users\\<user>\\vault'
 const knowledgeDir = argValue('--knowledge-dir') ?? path.join(contentRoot, 'docs', 'knowledge')
 const dbPath = resolveDbPath()
 const NOW = new Date().toISOString().slice(0, 10)
@@ -251,7 +251,7 @@ function main() {
 
   const rows = db
     .prepare(
-      "SELECT slug, type FROM knowledge_index WHERE project_id = 'pim' ORDER BY slug"
+      "SELECT slug, type FROM knowledge_index WHERE project_id = 'work-project-c' ORDER BY slug"
     )
     .all()
 
@@ -279,7 +279,7 @@ function main() {
     } else if (newType === 'code_ref') {
       codeRef = {
         slug: row.slug,
-        projectId: 'pim',
+        projectId: 'work-project-c',
         workspaceId: field(md.raw, 'Workspace'),
         path: field(md.raw, 'Path'),
         symbol: parseSymbol(md.raw),

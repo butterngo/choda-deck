@@ -764,7 +764,7 @@ export class KnowledgeService implements KnowledgeOperations {
   // TASK-2369: an INDEX.md describes the folder it sits in, so its rows are the
   // entries whose FILE lives in that folder — not the ones whose workspaceId
   // matches. Filtering by workspaceId dropped a project-level entry stored in a
-  // workspace's docs/knowledge (bpa-engine's SAD note) on every workspace regen,
+  // workspace's docs/knowledge (work-project-b-be's SAD note) on every workspace regen,
   // and when project.cwd and a workspace cwd are the same folder the two
   // regenerations wrote different tables into one file.
   private async rowsFiledIn(projectId: string, cwd: string): Promise<KnowledgeIndexRow[]> {

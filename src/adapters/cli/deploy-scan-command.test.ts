@@ -88,7 +88,7 @@ async function scan(): Promise<DeployItem[]> {
 beforeEach(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-scan-'))
   home = path.join(tmp, 'home')
-  repo = path.join(tmp, 'bpa-engine')
+  repo = path.join(tmp, 'work-project-b-be')
   fs.mkdirSync(home)
   fs.mkdirSync(repo)
   run('init', '-q', '-b', 'main')

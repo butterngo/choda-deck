@@ -28,10 +28,10 @@ beforeAll(async () => {
   fs.mkdirSync(artifactsDir, { recursive: true })
 
   const svc = {
-    listProjects: async () => [{ id: 'mantu' }],
+    listProjects: async () => [{ id: 'employer-b' }],
     findWorkspaces: async (projectId: string) =>
-      projectId === 'mantu'
-        ? [{ id: 'abcv2', projectId: 'mantu', label: 'ABCV2', cwd: repoDirRef(), archivedAt: null }]
+      projectId === 'employer-b'
+        ? [{ id: 'work-project-f-v2', projectId: 'employer-b', label: 'work-project-f-v2', cwd: repoDirRef(), archivedAt: null }]
         : [],
     findTasks: async () => [],
     findInbox: async () => [],
@@ -87,7 +87,7 @@ const NOTE = '# Chị Kate — Assessment report\n\n## Quyết định\n'
 
 function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    projectId: 'mantu',
+    projectId: 'employer-b',
     workspaceId: null,
     date: '2026-09-17',
     slug: 'chi-kate',
@@ -126,7 +126,7 @@ function treeHash(dir: string): string {
   return h.digest('hex')
 }
 
-const vaultFolder = (project = 'mantu', folder = '2026-09-17-chi-kate'): string =>
+const vaultFolder = (project = 'employer-b', folder = '2026-09-17-chi-kate'): string =>
   path.join(vaultDir, '10-Projects', project, 'meetings', folder)
 const repoFolder = (folder = '2026-09-17-chi-kate'): string => path.join(repoDir, 'docs', 'meetings', folder)
 
@@ -146,9 +146,9 @@ describe('AC-1 — both files land in the vault, byte-exact', () => {
 
 describe('AC-2 — alsoRepo writes the repo copy and git-ignores it exactly once', () => {
   it('vault + repo files, .gitignore line present once after two saves', async () => {
-    const first = await put(body({ alsoRepo: true, workspaceId: 'abcv2' }))
+    const first = await put(body({ alsoRepo: true, workspaceId: 'work-project-f-v2' }))
     expect(first.status).toBe(201)
-    const second = await put(body({ alsoRepo: true, workspaceId: 'abcv2', slug: 'chi-kate-2' }))
+    const second = await put(body({ alsoRepo: true, workspaceId: 'work-project-f-v2', slug: 'chi-kate-2' }))
     expect(second.status).toBe(201)
 
     for (const name of ['transcript.md', 'note.md']) {
@@ -168,7 +168,7 @@ describe('AC-3 — without alsoRepo, the workspace is not touched', () => {
   it('repo tree hash is unchanged', async () => {
     const before = treeHash(repoDir)
     // workspaceId is set on purpose: the checkbox, not the picker, decides.
-    const r = await put(body({ alsoRepo: false, workspaceId: 'abcv2' }))
+    const r = await put(body({ alsoRepo: false, workspaceId: 'work-project-f-v2' }))
     expect(r.status).toBe(201)
     expect(treeHash(repoDir)).toBe(before)
   })
@@ -178,7 +178,7 @@ describe('AC-4 — keepOutOfGit:false leaves .gitignore alone', () => {
   it('.gitignore bytes identical after a repo save', async () => {
     const gi = path.join(repoDir, '.gitignore')
     const before = fs.readFileSync(gi)
-    const r = await put(body({ alsoRepo: true, workspaceId: 'abcv2', keepOutOfGit: false }))
+    const r = await put(body({ alsoRepo: true, workspaceId: 'work-project-f-v2', keepOutOfGit: false }))
     expect(r.status).toBe(201)
     expect(Buffer.compare(fs.readFileSync(gi), before)).toBe(0)
     expect(fs.existsSync(path.join(repoFolder(), 'note.md'))).toBe(true)
@@ -206,7 +206,7 @@ describe('AC-6 — traversal in slug or projectId is refused before any write', 
     fs.writeFileSync(path.join(vaultDir, '20-Areas', 'goals.md'), 'keep me\n')
     const vaultBefore = treeHash(vaultDir)
     const repoBefore = treeHash(repoDir)
-    const r = await put(body({ ...over, alsoRepo: true, workspaceId: 'abcv2' }))
+    const r = await put(body({ ...over, alsoRepo: true, workspaceId: 'work-project-f-v2' }))
     expect(r.status).toBe(400)
     expect(treeHash(vaultDir)).toBe(vaultBefore)
     expect(treeHash(repoDir)).toBe(repoBefore)

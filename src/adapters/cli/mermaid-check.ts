@@ -5,7 +5,7 @@
 // diagram routes; the `choda-deck mermaid check` command is now its only caller.
 //
 // Why this exists: on 2026-09-10, two of the twelve mermaid fences in
-// ABCV2's docs/knowledge did not parse — an HTML entity `&gt;` that mermaid
+// work-project-f-v2's docs/knowledge did not parse — an HTML entity `&gt;` that mermaid
 // decodes back into an arrow, and an unquoted `{{` in a node label. Both had
 // shipped inside ADRs and survived until a human happened to open the file.
 //

@@ -628,8 +628,8 @@ describe('workspace-scoped knowledge', () => {
     }
   })
 
-  // TASK-2369 — bpa-engine's SAD note is project-level (workspaceId null) but
-  // its file sits in the bpa-engine workspace folder; every workspace regen
+  // TASK-2369 — work-project-b-be's SAD note is project-level (workspaceId null) but
+  // its file sits in the work-project-b-be workspace folder; every workspace regen
   // used to rewrite that folder's INDEX.md without it.
   it("a workspace INDEX.md keeps a project-level entry whose file lives in that folder", async () => {
     const fp = path.join(workspaceCwd, 'docs', 'knowledge', 'project-level-here.md')

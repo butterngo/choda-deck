@@ -39,7 +39,7 @@ Hold delivery until seller name is captured.
 function taskRow(overrides: Partial<Task> = {}): Task {
   return {
     id: 'TASK-0',
-    projectId: 'pim',
+    projectId: 'work-project-c',
     parentTaskId: null,
     title: 'task',
     status: 'TODO',
@@ -62,14 +62,14 @@ function featureEntry(): KnowledgeEntry {
     frontmatter: {
       type: 'feature',
       title: 'Feature: Crawler list UI enhancements',
-      projectId: 'pim',
+      projectId: 'work-project-c',
       scope: 'project',
       refs: [],
       createdAt: '2026-05-29',
       lastVerifiedAt: '2026-05-29',
       structured: {
         realizesTasks: ['TASK-909', 'TASK-914'],
-        inWorkspaces: ['pim-trading-api', 'remote-pim-portal'],
+        inWorkspaces: ['work-project-c-api', 'work-project-c-portal'],
         effortBand: 'L',
         status: 'blocked'
       }
@@ -87,7 +87,7 @@ function gotchaEntry(): KnowledgeEntry {
     frontmatter: {
       type: 'gotcha',
       title: 'Gotcha: seller_name not captured (26% data)',
-      projectId: 'pim',
+      projectId: 'work-project-c',
       scope: 'project',
       refs: [],
       createdAt: '2026-05-29',
@@ -154,8 +154,8 @@ function pilotData(): FakeData {
   return {
     entries: { 'feature-x': featureEntry(), 'gotcha-seller': gotchaEntry() },
     edges: [
-      { fromId: 'feature-x', toId: 'pim-trading-api', type: 'IN' },
-      { fromId: 'feature-x', toId: 'remote-pim-portal', type: 'IN' },
+      { fromId: 'feature-x', toId: 'work-project-c-api', type: 'IN' },
+      { fromId: 'feature-x', toId: 'work-project-c-portal', type: 'IN' },
       { fromId: 'TASK-909', toId: 'feature-x', type: 'REALIZES' },
       { fromId: 'TASK-914', toId: 'feature-x', type: 'REALIZES' },
       { fromId: 'gotcha-seller', toId: 'feature-x', type: 'ABOUT' }
@@ -170,10 +170,10 @@ function pilotData(): FakeData {
     codeRefs: {
       'coderef-entity': {
         slug: 'coderef-entity',
-        projectId: 'pim',
-        workspaceId: 'pim-trading-api',
+        projectId: 'work-project-c',
+        workspaceId: 'work-project-c-api',
         path: 'Domain/Product.cs',
-        symbol: 'Ichiba.Pim.Domain.Product',
+        symbol: 'EmployerA.WorkProjectC.Domain.Product',
         lineHint: 95,
         commitSha: 'abc',
         createdAt: '2026-05-29',
@@ -181,8 +181,8 @@ function pilotData(): FakeData {
       },
       'coderef-doc': {
         slug: 'coderef-doc',
-        projectId: 'pim',
-        workspaceId: 'pim-trading-api',
+        projectId: 'work-project-c',
+        workspaceId: 'work-project-c-api',
         path: 'docs/knowledge/crawler-service-integration.md',
         symbol: null,
         lineHint: null,
@@ -234,7 +234,7 @@ describe('buildFeatureProjection', () => {
   it('CEO bundle: apps from IN, band letter, gotcha titles, no code_refs walked', async () => {
     const bundle = await buildFeatureProjection(makeDeps(pilotData()), 'feature-x', 'ceo-po')
     const view = bundle.view as CeoView
-    expect(view.apps).toEqual(['pim-trading-api', 'remote-pim-portal'])
+    expect(view.apps).toEqual(['work-project-c-api', 'work-project-c-portal'])
     expect(view.effortBand).toBe('L')
     expect(view.teams).toBeNull()
     // TASK-1026: blocked feature → blockers from the `## Currently blocking`
@@ -266,7 +266,7 @@ describe('buildFeatureProjection', () => {
     expect(relations).toEqual(['modifies', 'reference'])
     const entity = view.codeRefs.find((r) => r.slug === 'coderef-entity')
     expect(entity?.path).toBe('Domain/Product.cs')
-    expect(entity?.symbol).toBe('Ichiba.Pim.Domain.Product')
+    expect(entity?.symbol).toBe('EmployerA.WorkProjectC.Domain.Product')
     expect(bundle.recall).toHaveLength(1)
     expect(bundle.honesty.used).toContain('code-refs')
   })

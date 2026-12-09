@@ -3,7 +3,7 @@ import { tick } from '../../sync/lamport-clock'
 
 // TASK-2605 — one row per (goal, environment, checklist item) that someone
 // ticked. Butter, 2026-10-21: ticks live in the choda DB per environment, shared
-// by the companion and /ichiba-deploy, and sync like the other synced tables.
+// by the companion and /employer-a-deploy, and sync like the other synced tables.
 //
 // The sync engine keys every table on a single text `id` (sync-pull, sync-sink,
 // write-through, pending_ops), so the natural key (goal, env, item) is folded

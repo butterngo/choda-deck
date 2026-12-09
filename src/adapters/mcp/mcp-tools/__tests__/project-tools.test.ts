@@ -38,29 +38,29 @@ describe('project tools', () => {
   afterEach(() => svc.close())
 
   it('project_add stores org and project_list returns it on every project', async () => {
-    await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/hc', org: 'ichiba', purpose: 'income' })
+    await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/hc', org: 'employer-a', purpose: 'income' })
     await call('project_add', { id: 'cd', name: 'Choda Deck', cwd: '/cd', purpose: 'fun' })
 
     const all = JSON.parse(await call('project_list', {})) as Array<{ id: string; org: string | null }>
     expect(all.map((p) => [p.id, p.org])).toEqual([
       ['cd', null],
-      ['hc', 'ichiba']
+      ['hc', 'employer-a']
     ])
   })
 
   it('project_list with org returns that org only, excluding projects with no org', async () => {
-    await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/hc', org: 'ichiba', purpose: 'income' })
-    await call('project_add', { id: 'mt', name: 'Mantu', cwd: '/mt', org: 'mantu', purpose: 'income' })
+    await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/hc', org: 'employer-a', purpose: 'income' })
+    await call('project_add', { id: 'mt', name: 'Employer B', cwd: '/mt', org: 'employer-b', purpose: 'income' })
     await call('project_add', { id: 'cd', name: 'Choda Deck', cwd: '/cd', purpose: 'fun' })
 
-    const ichiba = JSON.parse(await call('project_list', { org: 'ichiba' })) as Array<{ id: string }>
-    expect(ichiba.map((p) => p.id)).toEqual(['hc'])
+    const employerA = JSON.parse(await call('project_list', { org: 'employer-a' })) as Array<{ id: string }>
+    expect(employerA.map((p) => p.id)).toEqual(['hc'])
   })
 
   it('project_add without org on an existing project keeps its org', async () => {
-    await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/hc', org: 'ichiba', purpose: 'income' })
-    const again = JSON.parse(await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/hc' }))
-    expect(again.org).toBe('ichiba')
+    await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/hc', org: 'employer-a', purpose: 'income' })
+    const again = JSON.parse(await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/hc' }))
+    expect(again.org).toBe('employer-a')
   })
 
   it('project_remove removes an empty project', async () => {
@@ -82,16 +82,16 @@ describe('project tools', () => {
   })
 
   it('project_update changes cwd and keeps name + org', async () => {
-    await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/old', org: 'ichiba', purpose: 'reputation' })
+    await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/old', org: 'employer-a', purpose: 'reputation' })
     const out = JSON.parse(await call('project_update', { id: 'hc', cwd: '/definitely/missing' }))
-    expect(out.project).toEqual({ id: 'hc', name: 'Headless CMS', cwd: '/definitely/missing', org: 'ichiba', purpose: 'reputation' })
+    expect(out.project).toEqual({ id: 'hc', name: 'Work Project E', cwd: '/definitely/missing', org: 'employer-a', purpose: 'reputation' })
     expect(out.warning).toContain('not found on disk')
     expect((await svc.getProject('hc'))?.cwd).toBe('/definitely/missing')
   })
 
   it('project_update refuses an unknown project and an empty patch', async () => {
     expect(JSON.parse(await call('project_update', { id: 'nope', cwd: '/x' })).ok).toBe(false)
-    await call('project_add', { id: 'hc', name: 'Headless CMS', cwd: '/hc', purpose: 'fun' })
+    await call('project_add', { id: 'hc', name: 'Work Project E', cwd: '/hc', purpose: 'fun' })
     expect(JSON.parse(await call('project_update', { id: 'hc' })).ok).toBe(false)
   })
 })

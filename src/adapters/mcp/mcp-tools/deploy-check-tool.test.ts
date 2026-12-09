@@ -43,7 +43,7 @@ async function call(name: string, args: unknown): Promise<Record<string, unknown
 
 type Checks = Record<'qc' | 'prod', Record<string, { doneBy: string; doneAt: string; note: string | null }>>
 
-const RECORD = 'insfrastrucure/ichiba/docs/deploys/2026-10-21-bpa-engine-qc-task2513.md'
+const RECORD = 'insfrastrucure/employer-a/docs/deploys/2026-10-21-work-project-b-be-qc-task2513.md'
 
 describe('deploy_check tool', () => {
   it('AC-1: a prod tick is listed with doneBy claude', async () => {

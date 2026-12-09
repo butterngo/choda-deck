@@ -26,7 +26,7 @@ export const register = (server: InstrumentedServer, svc: ProjectToolsDeps): voi
       description:
         'Add a new project (or update existing). A project owns tasks, conversations, sessions. On an existing project only `org` is updated; name and cwd stay as first registered — use project_update to change them.',
       inputSchema: {
-        id: z.string().describe('Project ID (kebab-case, e.g. automation-rule)'),
+        id: z.string().describe('Project ID (kebab-case, e.g. work-project-a)'),
         name: z.string().describe('Display name'),
         cwd: z.string().describe('Default working directory'),
         org: z
@@ -35,7 +35,7 @@ export const register = (server: InstrumentedServer, svc: ProjectToolsDeps): voi
           .nullable()
           .optional()
           .describe(
-            'Organisation the project belongs to (e.g. ichiba, mantu, personal). Omit to leave it unchanged; null clears it.'
+            'Organisation the project belongs to (e.g. employer-a, employer-b, personal). Omit to leave it unchanged; null clears it.'
           ),
         purpose: z
           .enum(PROJECT_PURPOSES)

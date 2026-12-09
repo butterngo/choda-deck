@@ -12,8 +12,8 @@ import { splitLines } from '../../utils/lines'
 // can name it instead of calling it clean. Same for a folder that is gone
 // (`missing`) and a cwd that is not inside a repository (`not-a-repo`).
 //
-// Two workspaces can sit in one repository (tms FE at C:/dev/test/tms/fe lives
-// inside BE's C:/dev/test/tms), so repos are keyed by `--show-toplevel` and
+// Two workspaces can sit in one repository (work-project-d FE at C:/dev/test/work-project-d/fe lives
+// inside BE's C:/dev/test/work-project-d), so repos are keyed by `--show-toplevel` and
 // scanned once.
 
 export type RepoScanState = 'ok' | 'missing' | 'not-a-repo' | 'failed'

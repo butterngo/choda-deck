@@ -163,10 +163,10 @@ describe('wrapWithSyncWriteThrough', () => {
   // TASK-2200 — org rides along on the project upsert; removal tombstones children first.
   it('ensureProject with org pushes the project row carrying org', async () => {
     const wrapped = wrapWithSyncWriteThrough(svc, sink)
-    await wrapped.ensureProject('p', 'P', '/p', 'ichiba')
+    await wrapped.ensureProject('p', 'P', '/p', 'employer-a')
     const delta = sink.calls[0].deltas[0]
     expect(delta.table).toBe('projects')
-    expect(delta.rows[0]).toMatchObject({ id: 'p', org: 'ichiba', sync_origin: 'laptop' })
+    expect(delta.rows[0]).toMatchObject({ id: 'p', org: 'employer-a', sync_origin: 'laptop' })
   })
 
   // TASK-3128 — purpose rides along the same way.
@@ -209,7 +209,7 @@ describe('wrapWithSyncWriteThrough', () => {
   })
 
   it('updateProject pushes the project row with the new cwd', async () => {
-    await svc.ensureProject('p', 'P', '/old', 'ichiba')
+    await svc.ensureProject('p', 'P', '/old', 'employer-a')
     const wrapped = wrapWithSyncWriteThrough(svc, sink)
 
     await wrapped.updateProject('p', { cwd: '/new' })
@@ -217,7 +217,7 @@ describe('wrapWithSyncWriteThrough', () => {
     expect(sink.calls).toHaveLength(1)
     const delta = sink.calls[0].deltas[0]
     expect(delta.table).toBe('projects')
-    expect(delta.rows[0]).toMatchObject({ id: 'p', cwd: '/new', org: 'ichiba', sync_origin: 'laptop' })
+    expect(delta.rows[0]).toMatchObject({ id: 'p', cwd: '/new', org: 'employer-a', sync_origin: 'laptop' })
   })
 
   it('updateWorkspace pushes the workspace row with the new cwd', async () => {

@@ -89,7 +89,7 @@ describe('Pilot feature traversal (feature-crawler-list-ui-enhancements)', () =>
     'TASK-917',
     'TASK-918'
   ]
-  const WORKSPACES = ['pim-trading-api', 'remote-pim-portal']
+  const WORKSPACES = ['work-project-c-api', 'work-project-c-portal']
   const GOTCHAS = [
     'gotcha-917-split-from-909',
     'gotcha-logo-source-of-truth-option-b',

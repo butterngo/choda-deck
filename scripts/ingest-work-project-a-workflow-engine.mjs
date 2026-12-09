@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * One-shot backfill — index existing workflow-engine ADRs under
- * project=automation-rule, workspace=workflow-engine.
+ * One-shot backfill — index existing work-project-a-engine ADRs under
+ * project=work-project-a, workspace=work-project-a-engine.
  *
  * Per ADR-022 (TASK-651). Steps per file:
  *   1. Read + parse frontmatter.
- *   2. If projectId == 'workflow-engine' (legacy), rewrite to:
- *        projectId: automation-rule
- *        workspaceId: workflow-engine
+ *   2. If projectId == 'work-project-a-engine' (legacy), rewrite to:
+ *        projectId: work-project-a
+ *        workspaceId: work-project-a-engine
  *      and write back to disk.
- *   3. Upsert into knowledge_index with workspace_id='workflow-engine'.
+ *   3. Upsert into knowledge_index with workspace_id='work-project-a-engine'.
  *
  * Idempotent — re-run is safe (frontmatter step is a no-op once rewritten;
  * upsert uses ON CONFLICT on slug).
  *
  * Usage:
- *   node scripts/ingest-automation-rule-workflow-engine.mjs [--dry-run]
+ *   node scripts/ingest-work-project-a-workflow-engine.mjs [--dry-run]
  *
  * Env: CHODA_DATA_DIR / CHODA_DB_PATH — DB location (matches MCP server).
  */
@@ -25,10 +25,10 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 
-const SOURCE_DIR = 'C:\\dev\\test\\workflow-engine\\docs\\knowledge'
-const PROJECT_ID = 'automation-rule'
-const WORKSPACE_ID = 'workflow-engine'
-const LEGACY_PROJECT_ID = 'workflow-engine'
+const SOURCE_DIR = 'C:\\dev\\test\\work-project-a-engine\\docs\\knowledge'
+const PROJECT_ID = 'work-project-a'
+const WORKSPACE_ID = 'work-project-a-engine'
+const LEGACY_PROJECT_ID = 'work-project-a-engine'
 
 function resolveDbPath() {
   const legacy = process.env.CHODA_DB_PATH
@@ -94,7 +94,7 @@ function rewriteFrontmatterInPlace(raw, fm) {
   const orig = m[1]
   let next = orig
   if (fm.projectId === LEGACY_PROJECT_ID) {
-    next = next.replace(/^projectId:\s*workflow-engine\s*$/m, `projectId: ${PROJECT_ID}`)
+    next = next.replace(/^projectId:\s*work-project-a-engine\s*$/m, `projectId: ${PROJECT_ID}`)
     if (!/^workspaceId:/m.test(next)) {
       next = next.replace(
         new RegExp(`^projectId: ${PROJECT_ID}\\s*$`, 'm'),

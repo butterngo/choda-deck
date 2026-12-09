@@ -38,13 +38,13 @@ describeIfDocker('PostgresProjectRepository — org', () => {
 
   it('ensure/get/list carry org; list(org) filters; omitting org keeps it', async () => {
     const repo = new PostgresProjectRepository(env.conn)
-    await repo.ensure('a', 'A', '/a', 'ichiba')
+    await repo.ensure('a', 'A', '/a', 'employer-a')
     await repo.ensure('b', 'B', '/b')
     await repo.ensure('a', 'A', '/a')
 
-    expect((await repo.get('a'))?.org).toBe('ichiba')
+    expect((await repo.get('a'))?.org).toBe('employer-a')
     expect((await repo.get('b'))?.org).toBeNull()
-    expect((await repo.list('ichiba')).map((p) => p.id)).toEqual(['a'])
+    expect((await repo.list('employer-a')).map((p) => p.id)).toEqual(['a'])
   })
 
   // TASK-3128 — projects.purpose (rule 4 of personal-operating-rules).

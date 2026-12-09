@@ -84,7 +84,7 @@ export class CodeRefRepository {
   }
 
   // Prefix query over the dotted symbol (ADR Pillar 2c): e.g. all Domain-layer
-  // refs via symbolPrefix = 'Ichiba.Pim.TradingCatalog.Domain.'. Falls back to
+  // refs via symbolPrefix = 'EmployerA.WorkProjectC.TradingCatalog.Domain.'. Falls back to
   // a path filter, or lists the whole project when neither is given.
   listByPrefix(filter: CodeRefPrefixFilter): CodeRefRow[] {
     const where: string[] = ['project_id = ?']

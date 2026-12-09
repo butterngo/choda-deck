@@ -5,7 +5,7 @@ import type { TaskOperations } from '../../../core/domain/interfaces/task-reposi
 import type { DeployCheckOperations } from '../../../core/domain/interfaces/deploy-check-operations.interface'
 import { DEPLOY_ENVS, type DeployEnv } from '../../../core/domain/repositories/deploy-check-repository'
 
-// TASK-2606 — /ichiba-deploy runs in Claude Code, not in the companion, so it
+// TASK-2606 — /employer-a-deploy runs in Claude Code, not in the companion, so it
 // ticks a goal's deploy checklist through MCP. Same table and rows as the
 // companion's POST /runs/<goal>/deploy-checks (TASK-2605); the tick is signed
 // `claude`, and `note` carries the deploy record path. `env` is checked here,
