@@ -11,16 +11,29 @@ import {
   findMissing,
   findTestFiles
 } from './lib/test-files.mjs'
+import { pickNode } from './lib/test-node.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const vitest = resolve(root, 'node_modules/vitest/vitest.mjs')
 const argv = process.argv.slice(2)
 
+// vitest and its fork workers run on this binary — never on a runtime known to abort
+// workers (see scripts/lib/test-node.mjs).
+let node
+try {
+  const picked = pickNode({ root })
+  if (picked.note) console.error(picked.note)
+  node = picked.execPath
+} catch (err) {
+  console.error(`\n✖ ${err.message}\n`)
+  process.exit(1)
+}
+
 // Watch mode never exits, so there is no completed run to audit — passthrough.
 const isRun = argv[0] === 'run'
 
 if (!isRun) {
-  const { status } = spawnSync(process.execPath, [vitest, ...argv], { cwd: root, stdio: 'inherit' })
+  const { status } = spawnSync(node, [vitest, ...argv], { cwd: root, stdio: 'inherit' })
   process.exit(status ?? 1)
 }
 
@@ -28,7 +41,7 @@ const reportDir = mkdtempSync(join(tmpdir(), 'choda-test-report-'))
 const reportPath = join(reportDir, 'run.json')
 
 const { status } = spawnSync(
-  process.execPath,
+  node,
   [vitest, ...argv, '--reporter=default', '--reporter=json', `--outputFile.json=${reportPath}`],
   { cwd: root, stdio: 'inherit' }
 )
