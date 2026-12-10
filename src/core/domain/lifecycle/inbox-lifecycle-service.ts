@@ -4,7 +4,6 @@ import type { ConversationRepository } from '../repositories/conversation-reposi
 import type { TaskRepository } from '../repositories/task-repository'
 import type {
   InboxLifecycleOperations,
-  InboxResearchResult,
   InboxConvertInput,
   InboxConvertResult
 } from '../interfaces/inbox-lifecycle.interface'
@@ -24,32 +23,6 @@ export class InboxLifecycleService implements InboxLifecycleOperations {
     private readonly conversations: ConversationRepository,
     private readonly tasks: TaskRepository
   ) {}
-
-  async startInboxResearch(id: string, researcher: string): Promise<InboxResearchResult> {
-    const tx = this.db.transaction((): InboxResearchResult => {
-      const item = this.inbox.get(id)
-      if (!item) throw new InboxNotFoundError(id)
-      if (item.status !== 'raw') {
-        throw new InboxStatusError(id, item.status, 'cannot start research (must be raw)')
-      }
-      const existing = this.conversations.findByLink('inbox', id)
-      if (existing.length > 0) {
-        throw new InboxConflictError(id, `already has conversation ${existing[0].id}`)
-      }
-      const projectId = item.projectId ?? 'global'
-      const conv = this.conversations.create({
-        projectId,
-        title: `Research: ${item.content.slice(0, 80)}`,
-        createdBy: researcher,
-        status: 'open',
-        participants: [{ name: 'Butter' }, { name: researcher }]
-      })
-      this.conversations.link(conv.id, 'inbox', id)
-      this.inbox.update(id, { status: 'researching' })
-      return { inboxId: id, conversationId: conv.id, status: 'researching' }
-    })
-    return tx()
-  }
 
   async convertInboxToTask(id: string, input: InboxConvertInput): Promise<InboxConvertResult> {
     const tx = this.db.transaction((): InboxConvertResult => {
@@ -82,7 +55,7 @@ export class InboxLifecycleService implements InboxLifecycleOperations {
       // app scope — surface a nudge rather than blocking the conversion.
       const localizationWarning = item.workspaceId
         ? undefined
-        : `${id} had no workspaceId — converted ${task.id} is not localized to an app. Set it during research (inbox_ready) next time, or scope the task via its worker session.`
+        : `${id} had no workspaceId — converted ${task.id} is not localized to an app. Pass workspaceId to inbox_add next time, or scope the task via its worker session.`
       return { inboxId: id, taskId: task.id, task: final, localizationWarning }
     })
     return tx()
@@ -96,7 +69,11 @@ export class InboxLifecycleService implements InboxLifecycleOperations {
         throw new InboxStatusError(id, item.status, 'already converted — cannot archive')
       }
       this.inbox.update(id, { status: 'archived' })
-      this.closeLinkedConversations(id, reason ? `Archived: ${reason}` : 'Archived', 'inbox_archive')
+      this.closeLinkedConversations(
+        id,
+        reason ? `Archived: ${reason}` : 'Archived',
+        'inbox_archive'
+      )
       const final = this.inbox.get(id)
       if (!final) throw new Error(`Inbox ${id} disappeared mid-transaction`)
       return final

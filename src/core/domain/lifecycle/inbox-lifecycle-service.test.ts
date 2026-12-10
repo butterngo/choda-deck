@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
 import { SqliteTaskService } from '../sqlite-task-service'
-import { InboxConflictError, InboxNotFoundError, InboxStatusError } from './errors'
+import { InboxConflictError, InboxStatusError } from './errors'
 
 const TEST_DB = path.join(__dirname, '__test-inbox-lifecycle__.db')
 
@@ -23,49 +23,23 @@ afterEach(async () => {
   if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB)
 })
 
-describe('startInboxResearch', () => {
-  it('happy path: raw → researching, opens linked conv', async () => {
-    const item = await svc.createInbox({ projectId: 'proj-l', content: 'idea' })
-    const r = await svc.startInboxResearch(item.id, 'Claude')
-
-    expect(r.inboxId).toBe(item.id)
-    expect(r.status).toBe('researching')
-    expect((await svc.getInbox(item.id))?.status).toBe('researching')
-
-    const convs = await svc.findConversationsByLink('inbox', item.id)
-    expect(convs).toHaveLength(1)
-    expect(convs[0].id).toBe(r.conversationId)
-    expect(convs[0].title).toContain('Research:')
+// A research thread: participants Butter + the researcher, linked to the inbox item.
+async function linkedResearchConv(inboxId: string): Promise<string> {
+  const conv = await svc.createConversation({
+    projectId: 'proj-l',
+    title: 'Research: idea',
+    createdBy: 'Claude',
+    status: 'open',
+    participants: [{ name: 'Butter' }, { name: 'Claude' }]
   })
-
-  it('throws InboxNotFoundError on missing id', async () => {
-    await expect(svc.startInboxResearch('INBOX-999', 'Claude')).rejects.toThrow(InboxNotFoundError)
-  })
-
-  it('throws InboxStatusError when not raw', async () => {
-    const item = await svc.createInbox({ projectId: 'proj-l', content: 'x' })
-    await svc.startInboxResearch(item.id, 'Claude')
-    await expect(svc.startInboxResearch(item.id, 'Claude')).rejects.toThrow(InboxStatusError)
-  })
-
-  it('throws InboxConflictError when conv already exists', async () => {
-    const item = await svc.createInbox({ projectId: 'proj-l', content: 'x' })
-    const conv = await svc.createConversation({
-      projectId: 'proj-l',
-      title: 'pre-existing',
-      createdBy: 'human',
-      status: 'open'
-    })
-    await svc.linkConversation(conv.id, 'inbox', item.id)
-    await expect(svc.startInboxResearch(item.id, 'Claude')).rejects.toThrow(InboxConflictError)
-    expect((await svc.getInbox(item.id))?.status).toBe('raw')
-  })
-})
+  await svc.linkConversation(conv.id, 'inbox', inboxId)
+  return conv.id
+}
 
 describe('convertInboxToTask', () => {
   it('happy path: creates task, marks converted, closes linked convs', async () => {
     const item = await svc.createInbox({ projectId: 'proj-l', content: 'feature idea' })
-    await svc.startInboxResearch(item.id, 'Claude')
+    await linkedResearchConv(item.id)
 
     const r = await svc.convertInboxToTask(item.id, {
       title: 'Build feature',
@@ -97,7 +71,9 @@ describe('convertInboxToTask', () => {
 
   it('throws InboxConflictError when no projectId', async () => {
     const item = await svc.createInbox({ projectId: undefined, content: 'orphan' })
-    await expect(svc.convertInboxToTask(item.id, { title: 'x' })).rejects.toThrow(InboxConflictError)
+    await expect(svc.convertInboxToTask(item.id, { title: 'x' })).rejects.toThrow(
+      InboxConflictError
+    )
   })
 
   // P6 (ADR-032 Pillar 6, TASK-993): progressive localization is a soft-warn, never a gate.
@@ -123,7 +99,7 @@ describe('convertInboxToTask', () => {
 describe('archiveInbox', () => {
   it('happy path: marks archived, closes convs', async () => {
     const item = await svc.createInbox({ projectId: 'proj-l', content: 'reject this' })
-    await svc.startInboxResearch(item.id, 'Claude')
+    await linkedResearchConv(item.id)
 
     const r = await svc.archiveInbox(item.id, 'duplicate')
 
@@ -193,7 +169,7 @@ describe('closing linked conversations through the log', () => {
 
   it('a research thread (Butter + researcher) gets one signoff per participant and closes', async () => {
     const item = await svc.createInbox({ projectId: 'proj-l', content: 'researched' })
-    const { conversationId } = await svc.startInboxResearch(item.id, 'Claude')
+    const conversationId = await linkedResearchConv(item.id)
 
     await svc.archiveInbox(item.id, 'not mine')
     svc.recomputeConversationHeader(conversationId)
@@ -210,25 +186,6 @@ describe('closing linked conversations through the log', () => {
 })
 
 describe('transaction rollback (atomicity)', () => {
-  it('rolls back conversation creation when inbox update fails', async () => {
-    const item = await svc.createInbox({ projectId: 'proj-l', content: 'rollback test' })
-
-    // Force inbox.update to throw mid-transaction (after conv created + linked)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const lifecycle = (svc as any).inboxLifecycle
-    const origUpdate = lifecycle.inbox.update.bind(lifecycle.inbox)
-    lifecycle.inbox.update = () => {
-      throw new Error('simulated failure')
-    }
-
-    await expect(svc.startInboxResearch(item.id, 'Claude')).rejects.toThrow('simulated failure')
-
-    lifecycle.inbox.update = origUpdate
-
-    expect((await svc.getInbox(item.id))?.status).toBe('raw')
-    expect(await svc.findConversationsByLink('inbox', item.id)).toHaveLength(0)
-  })
-
   it('rolls back task creation when inbox update fails mid-convert', async () => {
     const item = await svc.createInbox({ projectId: 'proj-l', content: 'convert rollback' })
 
@@ -239,9 +196,9 @@ describe('transaction rollback (atomicity)', () => {
       throw new Error('simulated failure')
     }
 
-    await expect(svc.convertInboxToTask(item.id, { title: 'should rollback', body: BODY })).rejects.toThrow(
-      'simulated failure'
-    )
+    await expect(
+      svc.convertInboxToTask(item.id, { title: 'should rollback', body: BODY })
+    ).rejects.toThrow('simulated failure')
 
     lifecycle.inbox.update = origUpdate
 

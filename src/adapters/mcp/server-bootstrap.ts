@@ -8,10 +8,7 @@ import {
 } from '../../core/domain/task-service-factory'
 import { resolveBackendConfig, resolveDataPaths } from '../../core/paths'
 import { warnIfSilentlyEmpty } from '../../core/warn-empty-data-dir'
-import {
-  createInstrumentedServer,
-  type ToolInvocationSink
-} from './instrumented-server'
+import { createInstrumentedServer, type ToolInvocationSink } from './instrumented-server'
 import { startHttpTransport, type OAuthConfig } from './http-transport'
 import {
   assertAllowlistScoped,
@@ -29,19 +26,14 @@ import * as projectTools from './mcp-tools/project-tools'
 import * as workspaceTools from './mcp-tools/workspace-tools'
 import * as sessionTools from './mcp-tools/session-tools'
 import * as inboxTools from './mcp-tools/inbox-tools'
-import * as investigationTools from './mcp-tools/investigation-tools'
 import * as backupTools from './mcp-tools/backup-tools'
 import * as acReviewTool from './mcp-tools/ac-review'
 import * as knowledgeTools from './mcp-tools/knowledge-tools'
 import * as codeRefTools from './mcp-tools/code-ref-tools'
 import * as graphTools from './mcp-tools/graph-tools'
-import * as featureProjectionTools from './mcp-tools/feature-projection-tools'
 import * as featureLinkTools from './mcp-tools/feature-link'
 import * as deployCheckTools from './mcp-tools/deploy-check-tool'
 import * as focusBoardTools from './mcp-tools/focus-board'
-import * as statsTools from './mcp-tools/stats-tools'
-import * as cleanupTools from './mcp-tools/cleanup-tools'
-import * as cleanupArtifacts from './mcp-tools/cleanup-artifacts'
 import * as sessionEventAddTools from './mcp-tools/session-event-add'
 import * as sessionEventListTools from './mcp-tools/session-event-list'
 import * as memoryWriteTools from './mcp-tools/memory-write'
@@ -56,8 +48,6 @@ import { EmbeddingCache } from '../../core/domain/similarity/text-similarity'
 interface BuildDeps {
   svc: BackendTaskService
   dataDir: string
-  artifactsDir: string
-  dbPath: string
   // TASK-3636 — stdio only: inbox_add dedupe + similar (the remote keeps a plain insert).
   inboxDedupe?: inboxTools.InboxDedupeOptions
 }
@@ -122,9 +112,7 @@ function buildMcpServer(
   workspaceTools.register(instrumented, deps.svc)
   sessionTools.register(instrumented, deps.svc)
   inboxTools.register(instrumented, deps.svc, deps.inboxDedupe)
-  // ADR-035: stdio-only — deliberately absent from REMOTE_TOOL_ALLOWLIST above.
-  investigationTools.register(instrumented, deps.svc)
-  backupTools.register(instrumented, deps.svc, deps.dataDir, deps.dbPath)
+  backupTools.register(instrumented, deps.svc, deps.dataDir)
   // TASK-1914 — costs a model call, so stdio-only: deliberately absent from
   // REMOTE_TOOL_ALLOWLIST above, which is what keeps a remote connector from
   // spending money (ADR: when this project may call a model, §5).
@@ -132,14 +120,10 @@ function buildMcpServer(
   knowledgeTools.register(instrumented, deps.svc)
   codeRefTools.register(instrumented, deps.svc)
   graphTools.register(instrumented, deps.svc)
-  featureProjectionTools.register(instrumented, deps.svc)
   featureLinkTools.register(instrumented, deps.svc)
   deployCheckTools.register(instrumented, deps.svc)
   // TASK-2686 — stdio-only: absent from REMOTE_TOOL_ALLOWLIST above.
   focusBoardTools.register(instrumented, deps.svc)
-  statsTools.register(instrumented, deps.svc)
-  cleanupTools.register(instrumented, deps.svc)
-  cleanupArtifacts.register(instrumented, deps.artifactsDir)
   sessionEventAddTools.register(instrumented, deps.svc)
   sessionEventListTools.register(instrumented, deps.svc)
   memoryWriteTools.register(instrumented, deps.svc)
@@ -185,9 +169,7 @@ export async function startMcpServer(): Promise<void> {
   await svc.initializeAsync()
   const deps: BuildDeps = {
     svc,
-    dataDir: dataPaths.dataDir,
-    artifactsDir: dataPaths.artifactsDir,
-    dbPath: dataPaths.dbPath
+    dataDir: dataPaths.dataDir
   }
 
   if (mode === 'http') {

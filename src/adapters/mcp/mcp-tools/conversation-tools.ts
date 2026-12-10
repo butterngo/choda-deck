@@ -2,10 +2,7 @@ import type { InstrumentedServer } from '../instrumented-server'
 import { z } from 'zod'
 import { textResponse } from './types'
 import { now } from '../../../core/domain/repositories/shared'
-import {
-  ConversationNotFoundError,
-  LifecycleError
-} from '../../../core/domain/lifecycle/errors'
+import { ConversationNotFoundError, LifecycleError } from '../../../core/domain/lifecycle/errors'
 import type { ConversationOperations } from '../../../core/domain/interfaces/conversation-repository.interface'
 import type { ConversationLifecycleOperations } from '../../../core/domain/interfaces/conversation-lifecycle.interface'
 import { loadMcpRules } from '../rules/mcp-rules-loader'
@@ -45,9 +42,7 @@ const actionInputSchema = z.object({
     .optional()
 })
 
-async function tryLifecycle<T>(
-  fn: () => T | Promise<T>
-): Promise<ReturnType<typeof textResponse>> {
+async function tryLifecycle<T>(fn: () => T | Promise<T>): Promise<ReturnType<typeof textResponse>> {
   try {
     return textResponse(await fn())
   } catch (e) {
@@ -126,7 +121,9 @@ export const register = (server: InstrumentedServer, svc: ConversationToolsDeps)
         sessionId: z
           .string()
           .optional()
-          .describe('Active session ID to link this conversation to. If omitted, auto-links when exactly one active session exists in the project.'),
+          .describe(
+            'Active session ID to link this conversation to. If omitted, auto-links when exactly one active session exists in the project.'
+          ),
         initialMessage: z
           .object({ content: contentSchema })
           .describe('Seed message that starts the discussion')
@@ -197,27 +194,6 @@ export const register = (server: InstrumentedServer, svc: ConversationToolsDeps)
   )
 
   server.registerTool(
-    'conversation_reopen',
-    {
-      description:
-        'Recover a conversation that was marked `decided` without a real decision — e.g. swept closed by the pre-TASK-1621 session_end, which stamped every linked thread with the session resumePoint. Refolds the header from the append-only message log: status returns to `open` and decisionSummary to null, with no new turn written and nothing re-stamped. Refused when the conversation was decided by a genuine `decision` turn — post a new decision via conversation_decide instead.',
-      inputSchema: {
-        conversationId: z.string()
-      }
-    },
-    async ({ conversationId }) =>
-      tryLifecycle(async () => {
-        const conv = await svc.reopenConversation(conversationId)
-        return {
-          conversationId,
-          status: conv.status,
-          decisionSummary: conv.decisionSummary,
-          decidedAt: conv.decidedAt
-        }
-      })
-  )
-
-  server.registerTool(
     'conversation_signoff',
     {
       description:
@@ -236,26 +212,6 @@ export const register = (server: InstrumentedServer, svc: ConversationToolsDeps)
           signedOff: r.signedOff,
           decided: r.decided
         }
-      })
-  )
-
-  server.registerTool(
-    'conversation_mark_read',
-    {
-      description:
-        'Mark a specific message in a conversation as read by the named participant. Idempotent.',
-      inputSchema: {
-        conversationId: z.string(),
-        messageId: z.string(),
-        name: z.string().describe('Participant name marking the message read')
-      }
-    },
-    async ({ conversationId, messageId, name }) =>
-      tryLifecycle(async () => {
-        const conv = await svc.getConversation(conversationId)
-        if (!conv) throw new ConversationNotFoundError(conversationId)
-        await svc.markConversationMessageRead(messageId, name)
-        return { conversationId, messageId, name }
       })
   )
 
@@ -344,7 +300,9 @@ export const register = (server: InstrumentedServer, svc: ConversationToolsDeps)
         as: z
           .string()
           .optional()
-          .describe('Participant name. When set, every returned message is marked read by this name.')
+          .describe(
+            'Participant name. When set, every returned message is marked read by this name.'
+          )
       }
     },
     async ({ conversationId, as }) => {
