@@ -204,7 +204,7 @@ HTTP mode exposes a narrowed surface — the **10-tool read + capture + conversa
 
 The conversation four were added for the claude.ai connector (TASK-1136 AC-4) and are **append-only** — `conversation_decide` / `conversation_signoff` deliberately stay stdio-only.
 
-Everything else (`task_create`, `task_update`, `session_*`, `backup_*`, `cleanup_*`, `workspace_*`, `conversation_decide|signoff|mark_read|poll|reopen`, `investigation_*`, `memory_*`, `knowledge_*`, `code_ref_*`, `touches_*`, `task_touches`, `graph_edges`, `feature_projection`, `inbox_update|convert|archive|ready|research`, `stats_report`) stays **stdio-only**. Non-allowlisted tools are not registered at all — they never appear in `tools/list` and respond `MCP error -32602: Tool <name> not found` if called by name. Stdio mode keeps every tool (local trust contract, unchanged). See ADR-026 §Per-tool scoping for rationale.
+Everything else (`task_create`, `task_update`, `session_*`, `backup_*`, `workspace_*`, `conversation_decide|signoff|poll`, `memory_*`, `knowledge_*`, `code_ref_*`, `touches_*`, `task_touches`, `graph_edges`, `feature_link`, `inbox_update|convert|archive`) stays **stdio-only**. Non-allowlisted tools are not registered at all — they never appear in `tools/list` and respond `MCP error -32602: Tool <name> not found` if called by name. Stdio mode keeps every tool (local trust contract, unchanged). See ADR-026 §Per-tool scoping for rationale.
 
 ### Backend surface for HTTP mode (2026-05-28 narrowing)
 

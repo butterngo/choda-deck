@@ -108,7 +108,6 @@ Rules:
 - Never pass the session `resumePoint` as a `decisionSummary`. They answer different questions.
 - Only conversations actually linked to the session may be named; anything else is rejected.
 - The close is written as an append-only `decision` turn, so the folded header and the message log agree. Status flips to `decided` only once every registered participant has signed off — `closedConversationIds` reports what actually closed, not what you asked for.
-- A thread wrongly marked `decided` by the old behaviour can be recovered with `conversation_reopen`, which refolds the header from the message log without re-stamping anything.
 
 ### Structured summary payload (ADR-028)
 

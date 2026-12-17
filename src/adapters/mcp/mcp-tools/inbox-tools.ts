@@ -28,9 +28,7 @@ export interface InboxDedupeOptions {
   now?: () => number
 }
 
-async function tryLifecycle<T>(
-  fn: () => T | Promise<T>
-): Promise<ReturnType<typeof textResponse>> {
+async function tryLifecycle<T>(fn: () => T | Promise<T>): Promise<ReturnType<typeof textResponse>> {
   try {
     return textResponse(await fn())
   } catch (e) {
@@ -59,9 +57,7 @@ export const register = (
         workspaceId: z
           .string()
           .optional()
-          .describe(
-            'App/workspace scope, if already clear. Omit to leave domain-level (null) — research fills it later via inbox_ready.'
-          )
+          .describe('App/workspace scope, if already clear. Omit to leave domain-level (null).')
       }
     },
     async ({ projectId, content, workspaceId }) => {
@@ -169,51 +165,6 @@ export const register = (
         }))
       )
       return textResponse({ item, conversations })
-    }
-  )
-
-  server.registerTool(
-    'inbox_research',
-    {
-      description:
-        'Start research on an inbox item. Transitions raw → researching, opens a conversation linked to the inbox, returns conversation ID. Research messages added via conversation_add.',
-      inputSchema: {
-        id: z.string().describe('Inbox item ID'),
-        researcher: z.string().default('Claude').describe('Researcher name')
-      }
-    },
-    async ({ id, researcher }) =>
-      tryLifecycle(async () => ({
-        ...(await svc.startInboxResearch(id, researcher)),
-        hint: 'Add research findings via conversation_add. Call inbox_ready when done.'
-      }))
-  )
-
-  server.registerTool(
-    'inbox_ready',
-    {
-      description:
-        'Mark research complete. Transitions researching → ready. Pass workspaceId to localize the item to the app research identified (ADR-032 Pillar 6).',
-      inputSchema: {
-        id: z.string().describe('Inbox item ID'),
-        workspaceId: z
-          .string()
-          .optional()
-          .describe('App/workspace identified during research — localizes the item before convert.')
-      }
-    },
-    async ({ id, workspaceId }) => {
-      const item = await svc.getInbox(id)
-      if (!item) return textResponse(`Inbox ${id} not found`)
-      if (item.status !== 'researching') {
-        return textResponse(`Inbox ${id} is ${item.status}, not researching`)
-      }
-      return textResponse(
-        await svc.updateInbox(
-          id,
-          workspaceId !== undefined ? { status: 'ready', workspaceId } : { status: 'ready' }
-        )
-      )
     }
   )
 

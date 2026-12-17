@@ -17,6 +17,8 @@ realizesTasks: ["TASK-994","TASK-995"]
 inWorkspaces: ["main"]
 status: shipped
 ---
+> **Status note (2026-12-08, TASK-3972):** the MCP tool that served this projection was removed (2 calls in 90 days). The builder (`feature-projection-builder.ts`) and `core/domain/services/feature-projection.ts` stay, because `feature_link` uses them.
+
 
 ## Description
 
@@ -46,5 +48,5 @@ End-user feature: a single knowledge **feature node** can be projected into thre
 
 ## Wire-level handoff
 
-- `feature_projection(featureId, role)` MCP tool → role-shaped bundle + an honesty section listing what the projection used vs. lacked.
+- An MCP tool `(featureId, role)` (removed in TASK-3972) → role-shaped bundle + an honesty section listing what the projection used vs. lacked.
 - Role is an explicit parameter; conversation-inferred role is deferred (TASK-1020).

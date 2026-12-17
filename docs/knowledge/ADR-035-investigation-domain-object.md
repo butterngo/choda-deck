@@ -10,6 +10,8 @@ lastVerifiedAt: 2026-06-09
 
 # ADR-035: Investigation domain object — first-class nonlinear debugging container, pattern capture via the knowledge layer
 
+> **Status note (2026-12-08, TASK-3972):** the six `investigation_*` MCP tools and the `InvestigationLifecycleService` / repository were removed — 2 calls in 90 days (audit `docs/reports/mcp-tool-usage-audit-2026-12-08.md`). The `investigations`, `hypotheses` and `evidence` tables and their rows are kept; nothing writes to them now. The `ichiba-investigate` skill records hypotheses and evidence in its own report file instead. The text below is the original decision, kept as history.
+
 > AI-Context: Adds a fourth domain primitive alongside Task / Session / Conversation — the `investigation`: a durable, cross-session container for **nonlinear** debugging state (symptom → hypotheses[testing|ruled_out|confirmed] → typed evidence → root_cause/fix). It exists because the Task lifecycle is linear and Session state is ephemeral, so mid-trace state (especially *ruled-out* branches) is held only in conversation context and lost on compaction. Three new SQLite tables, a `InvestigationLifecycleService` (ADR-015), and a stdio-only MCP tool surface (NOT in `REMOTE_TOOL_ALLOWLIST`, ADR-026). Pattern capture does **not** get its own store — `investigation_resolve` emits a human-gated `knowledge_create(type='gotcha')` draft, reusing the knowledge layer (feature-knowledge-layer, ADR-031). Implements TASK-603.
 
 ## Context

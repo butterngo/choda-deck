@@ -1,6 +1,8 @@
 # Pillar 5 (read-time role projection) — pilot summary
 
-Persisted evidence for ADR-NNN Pillar 5 (`feature_projection`). Two pilots:
+> **Note (2026-12-08, TASK-3972):** the MCP tool these pilots ran was removed (2 calls in 90 days). This summary is kept as the record of the pilots.
+
+Persisted evidence for ADR-NNN Pillar 5 (the feature projection MCP tool, since removed). Two pilots:
 
 - **PILOT-1** — work-project-c feature `feature-crawler-list-ui-enhancements` (TASK-994 baseline).
 - **PILOT-2** — choda-deck feature `feature-readtime-role-projection` (TASK-996, this doc).
@@ -20,7 +22,7 @@ Persisted evidence for ADR-NNN Pillar 5 (`feature_projection`). Two pilots:
 | **B1** | Author the `feature` node: `realizesTasks`, `inWorkspaces`, `status` — and, in PILOT-1 only, a pre-authored `effortBand` (the honesty caveat PILOT-2 removes). |
 | **B2** | Author `gotcha` nodes with `affectedFeatureId` → ABOUT edges. |
 | **B3** | Author `code_ref` rows + TOUCHES edges on the realized tasks (dev role's pointers). |
-| **B4** | Run `feature_projection(featureId, role)` for `ceo-po` / `dev` / `tester`; score M1–M4. |
+| **B4** | Run the projection `(featureId, role)` for `ceo-po` / `dev` / `tester`; score M1–M4. |
 
 Edges (`REALIZES`, `IN`, `ABOUT`) are now auto-wired by `knowledge_create` from structured
 frontmatter — the migrate-992 backfill is no longer needed for fresh nodes.
